@@ -24,15 +24,18 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $invoices = Invoice::with('patient')
-            // Search by invoice number or patient name / number
+            // Search by invoice number, notes/treatments, or patient name/number/phone/email
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
                     $q->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
                         ->orWhereHas('patient', function ($p) use ($search) {
-                            $p->where('first_name', 'like', "%{$search}%")
-                                ->orWhere('last_name', 'like', "%{$search}%")
-                                ->orWhere('patient_number', 'like', "%{$search}%");
+                            Patient::applyIdentitySearch($p, $search);
+                            $p->orWhereHas('patientTreatments', function ($pt) use ($search) {
+                                $pt->where('procedure_name', 'like', "%{$search}%")
+                                    ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"));
+                            });
                         });
                 });
             })

@@ -70,6 +70,16 @@
                     </div>
                 </div>
 
+                @if (! $isSelf)
+                    @include('users._permissions', [
+                        'allPermissions' => $allPermissions,
+                        'rolePermissionDefaults' => $rolePermissionDefaults,
+                        'selectedRole' => old('role', $user->role),
+                        'isCustom' => (bool) old('custom_permissions_enabled', is_array($user->permissions)),
+                        'selectedPermissions' => old('permissions', $user->effectivePermissions()),
+                    ])
+                @endif
+
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-check-lg me-1"></i> Update User

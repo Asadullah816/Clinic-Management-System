@@ -35,11 +35,14 @@ class ReportController extends Controller
     {
         $patients = Patient::query()
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('patient_number', 'like', "%{$search}%");
+                    Patient::applyIdentitySearch($q, $search);
+                    $q->orWhereHas('assignedDoctor', fn ($d) => $d->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('patientTreatments', function ($pt) use ($search) {
+                            $pt->where('procedure_name', 'like', "%{$search}%")
+                                ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"));
+                        });
                 });
             })
             // Count only COMPLETED appointments as visits (aliased to completed_visits)

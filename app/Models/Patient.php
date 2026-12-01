@@ -21,6 +21,7 @@ class Patient extends Model
         'first_name',
         'last_name',
         'gender',
+        'age',
         'date_of_birth',
         'phone',
         'email',
@@ -38,9 +39,22 @@ class Patient extends Model
     protected function casts(): array
     {
         return [
+            'age' => 'integer',
             'date_of_birth' => 'date', // lets us use $patient->date_of_birth->age etc.
             'is_historical' => 'boolean',
         ];
+    }
+
+    /**
+     * Resolve age whether entered directly or derived from date_of_birth.
+     */
+    public function getDisplayAgeAttribute(): ?int
+    {
+        if ($this->age !== null) {
+            return (int) $this->age;
+        }
+
+        return $this->date_of_birth?->age;
     }
 
     /**
@@ -65,6 +79,32 @@ class Patient extends Model
                 ->orWhereHas('appointments', fn ($a) => $a->where('doctor_id', $doctorId))
                 ->orWhereHas('patientTreatments', fn ($t) => $t->where('doctor_id', $doctorId));
         });
+    }
+
+    /**
+     * Apply database-agnostic search across a patient's identity fields (SQLite & MySQL safe).
+     */
+    public static function applyIdentitySearch($query, string $search): void
+    {
+        $search = trim($search);
+        $tokens = array_values(array_filter(preg_split('/\s+/', $search) ?: []));
+
+        $query->where('patient_number', 'like', "%{$search}%")
+            ->orWhere('first_name', 'like', "%{$search}%")
+            ->orWhere('last_name', 'like', "%{$search}%")
+            ->orWhere('phone', 'like', "%{$search}%")
+            ->orWhere('email', 'like', "%{$search}%");
+
+        if (count($tokens) > 1) {
+            $query->orWhere(function ($fullNameQ) use ($tokens) {
+                foreach ($tokens as $token) {
+                    $fullNameQ->where(function ($partQ) use ($token) {
+                        $partQ->where('first_name', 'like', "%{$token}%")
+                            ->orWhere('last_name', 'like', "%{$token}%");
+                    });
+                }
+            });
+        }
     }
 
     public function patientHistories()

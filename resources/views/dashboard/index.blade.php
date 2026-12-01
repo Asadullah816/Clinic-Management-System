@@ -416,7 +416,7 @@
                         <i class="bi bi-calendar-check fs-5"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-0 text-dark">
+                        <h5 class="fw-bold mb-0 text-dark" data-live-summary>
                             @if ($apptDate === today()->toDateString())
                                 Today's Appointments
                             @else
@@ -476,7 +476,7 @@
                             @endforeach
                         </select>
                     </div>
-                    @if (! auth()->user()->isDoctor() && isset($doctors))
+                    @if (!auth()->user()->isDoctor() && isset($doctors))
                         <div class="col-md-2 col-sm-6">
                             <select name="appt_doctor_id" class="form-select form-select-sm">
                                 <option value="">All Doctors</option>
@@ -491,7 +491,7 @@
                     @endif
                     <div class="{{ auth()->user()->isDoctor() ? 'col-md-3' : 'col-md-2' }} col-sm-6">
                         <input type="text" name="appt_search" value="{{ request('appt_search') }}"
-                            class="form-control form-control-sm" placeholder="Search patient name, MR#, or phone...">
+                            class="form-control form-control-sm" placeholder="Search patient, treatment, phone, email...">
                     </div>
                     <div class="col-auto d-flex gap-1">
                         <button type="submit" class="btn btn-sm btn-primary py-1 px-3">
@@ -507,7 +507,7 @@
                 </form>
             </div>
 
-            <div class="card-body p-0">
+            <div class="card-body p-0" data-live-results>
                 @if ($todaysAppointments->isEmpty())
                     <div class="text-center text-muted py-5">
                         <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3"
@@ -557,8 +557,10 @@
                                         </td>
                                         <td>
                                             @if ($appointment->doctor)
-                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                                    <i class="bi bi-person-badge me-1"></i> {{ $appointment->doctor->name }}
+                                                <span
+                                                    class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                                    <i class="bi bi-person-badge me-1"></i>
+                                                    {{ $appointment->doctor->name }}
                                                 </span>
                                             @else
                                                 <span class="text-muted small">—</span>

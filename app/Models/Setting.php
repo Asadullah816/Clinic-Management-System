@@ -24,7 +24,7 @@ class Setting extends Model
      */
     public static function get(string $key, ?string $default = null): ?string
     {
-        if (array_key_exists($key, static::$cache)) {
+        if (! app()->runningUnitTests() && array_key_exists($key, static::$cache)) {
             return static::$cache[$key];
         }
 
@@ -41,5 +41,16 @@ class Setting extends Model
         static::updateOrCreate(['key' => $key], ['value' => $value]);
 
         static::$cache[$key] = $value;
+    }
+
+    public static function forget(string $key): void
+    {
+        static::where('key', $key)->delete();
+        unset(static::$cache[$key]);
+    }
+
+    public static function flushCache(): void
+    {
+        static::$cache = [];
     }
 }

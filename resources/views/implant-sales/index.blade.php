@@ -105,7 +105,7 @@
     </div>
 
     {{-- Sales Table --}}
-    <div class="card shadow-sm">
+    <div class="card shadow-sm" data-live-results>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">

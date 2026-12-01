@@ -60,6 +60,14 @@
                     </div>
                 </div>
 
+                @include('users._permissions', [
+                    'allPermissions' => $allPermissions,
+                    'rolePermissionDefaults' => $rolePermissionDefaults,
+                    'selectedRole' => old('role'),
+                    'isCustom' => (bool) old('custom_permissions_enabled', false),
+                    'selectedPermissions' => old('permissions', $rolePermissionDefaults[old('role', '')] ?? []),
+                ])
+
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-check-lg me-1"></i> Save User

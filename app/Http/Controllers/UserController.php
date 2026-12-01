@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -10,12 +11,13 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $users = User::query()
-            // Optional search by name or email
+            // Optional search by name, email, or role
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('role', 'like', "%{$search}%");
                 });
             })
             // Optional filter by role
@@ -32,27 +34,55 @@ class UserController extends Controller
         ]);
     }
 
+    /**
+     * Role -> default permission keys map passed to user create/edit checkboxes.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function rolePermissionDefaultsMap(): array
+    {
+        $map = [];
+        foreach (array_keys(User::roles()) as $roleKey) {
+            $map[$roleKey] = RolePermission::getForRole($roleKey);
+        }
+
+        return $map;
+    }
+
     public function create()
     {
         return view('users.create', [
             'roles' => User::roles(),
+            'allPermissions' => RolePermission::allPermissions(),
+            'rolePermissionDefaults' => $this->rolePermissionDefaultsMap(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validKeys = array_keys(RolePermission::allPermissions());
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users',
             'password' => 'required|string|min:8',
             'role' => 'required|in:admin,doctor,accountant,receptionist,staff',
+            'custom_permissions_enabled' => 'nullable|boolean',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string|in:'.implode(',', $validKeys),
         ]);
 
+        $customPermissions = null;
+        if ($validated['role'] !== User::ROLE_ADMIN && $request->boolean('custom_permissions_enabled')) {
+            $customPermissions = array_values(array_intersect($request->input('permissions', []), $validKeys));
+        }
+
         User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->password, // hashed automatically by the model cast
-            'role' => $request->role,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'], // hashed automatically by the model cast
+            'role' => $validated['role'],
+            'permissions' => $customPermissions,
         ]);
 
         return redirect()
@@ -65,18 +95,24 @@ class UserController extends Controller
         return view('users.edit', [
             'user' => $user,
             'roles' => User::roles(),
+            'allPermissions' => RolePermission::allPermissions(),
+            'rolePermissionDefaults' => $this->rolePermissionDefaultsMap(),
         ]);
     }
 
     public function update(Request $request, User $user)
     {
         $isSelf = $user->id === auth()->id();
+        $validKeys = array_keys(RolePermission::allPermissions());
 
         $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,'.$user->id,
             'password' => 'nullable|string|min:8', // optional: leave blank to keep current
             'role' => $isSelf ? 'nullable|in:admin,doctor,accountant,receptionist,staff' : 'required|in:admin,doctor,accountant,receptionist,staff',
+            'custom_permissions_enabled' => 'nullable|boolean',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string|in:'.implode(',', $validKeys),
         ];
 
         $validated = $request->validate($rules);
@@ -91,6 +127,15 @@ class UserController extends Controller
         // Safety: you cannot change your own role
         if (! $isSelf && ! empty($validated['role'])) {
             $user->role = $validated['role'];
+        }
+
+        // Update custom permissions only when the checkbox section was submitted
+        if (! $isSelf && $request->has('permissions_form_present')) {
+            if ($user->role !== User::ROLE_ADMIN && $request->boolean('custom_permissions_enabled')) {
+                $user->permissions = array_values(array_intersect($request->input('permissions', []), $validKeys));
+            } else {
+                $user->permissions = null;
+            }
         }
 
         $user->save();
@@ -117,10 +162,53 @@ class UserController extends Controller
     }
 
     /**
-     * Static reference page showing what each role can access.
+     * Interactive checkbox matrix to view and assign permissions per role.
      */
     public function roles()
     {
-        return view('users.roles');
+        $roles = User::roles();
+        $permissions = RolePermission::allPermissions();
+
+        $rolePermissions = [];
+        foreach (array_keys($roles) as $roleKey) {
+            $rolePermissions[$roleKey] = RolePermission::getForRole($roleKey);
+        }
+
+        return view('users.roles', [
+            'roles' => $roles,
+            'permissions' => $permissions,
+            'rolePermissions' => $rolePermissions,
+        ]);
+    }
+
+    /**
+     * Save role permissions from the checkbox matrix.
+     */
+    public function updateRoles(Request $request)
+    {
+        if ($request->boolean('reset_defaults')) {
+            RolePermission::resetAllToDefaults();
+
+            return redirect()
+                ->route('users.roles')
+                ->with('success', 'All role permissions have been reset to default settings.');
+        }
+
+        $validKeys = array_keys(RolePermission::allPermissions());
+        $editableRoles = array_diff(array_keys(User::roles()), [User::ROLE_ADMIN]);
+
+        $submitted = $request->input('permissions', []);
+
+        foreach ($editableRoles as $roleKey) {
+            $rolePerms = isset($submitted[$roleKey]) && is_array($submitted[$roleKey])
+                ? array_values(array_intersect($submitted[$roleKey], $validKeys))
+                : [];
+
+            RolePermission::syncForRole($roleKey, $rolePerms);
+        }
+
+        return redirect()
+            ->route('users.roles')
+            ->with('success', 'Role permissions updated successfully.');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Patient;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class PatientController extends Controller
@@ -12,7 +13,7 @@ class PatientController extends Controller
     {
         $user = auth()->user();
 
-        $patients = Patient::with('assignedDoctor')
+        $patients = Patient::with(['assignedDoctor', 'patientTreatments.treatment'])
             // Doctor role scoping: only see their assigned or treated patients
             ->when($user && $user->isDoctor(), function ($query) use ($user) {
                 $query->forDoctor($user->id);
@@ -22,12 +23,37 @@ class PatientController extends Controller
                 $query->where('assigned_doctor_id', $request->doctor_id);
             })
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
-                    $q->where('patient_number', 'like', "%{$search}%")
-                        ->orWhere('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
+                    Patient::applyIdentitySearch($q, $search);
+                    $q->orWhere('address', 'like', "%{$search}%")
+                        ->orWhere('allergies', 'like', "%{$search}%")
+                        ->orWhere('skin_type', 'like', "%{$search}%")
+                        ->orWhere('medical_notes', 'like', "%{$search}%")
+                        ->orWhereHas('assignedDoctor', function ($d) use ($search) {
+                            $d->where('name', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('patientTreatments', function ($pt) use ($search) {
+                            $pt->where('procedure_name', 'like', "%{$search}%")
+                                ->orWhere('notes', 'like', "%{$search}%")
+                                ->orWhereHas('treatment', function ($t) use ($search) {
+                                    $t->where('name', 'like', "%{$search}%");
+                                });
+                        })
+                        ->orWhereHas('appointments', function ($a) use ($search) {
+                            $a->where('notes', 'like', "%{$search}%")
+                                ->orWhereHas('treatment', function ($t) use ($search) {
+                                    $t->where('name', 'like', "%{$search}%");
+                                })
+                                ->orWhereHas('treatments', function ($t) use ($search) {
+                                    $t->where('name', 'like', "%{$search}%");
+                                });
+                        })
+                        ->orWhereHas('medicalHistories', function ($mh) use ($search) {
+                            $mh->where('chief_complaint', 'like', "%{$search}%")
+                                ->orWhere('diagnosis', 'like', "%{$search}%")
+                                ->orWhere('previous_treatment', 'like', "%{$search}%");
+                        });
                 });
             })
             ->when($request->filled('status'), function ($query) use ($request) {
@@ -57,14 +83,15 @@ class PatientController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    private function patientRules(): array
     {
-        $validated = $request->validate([
+        return [
             'assigned_doctor_id' => 'nullable|exists:users,id',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female,other',
-            'date_of_birth' => 'nullable|date|before:today',
+            'age' => 'nullable|integer|min:0|max:150',
+            'date_of_birth' => 'nullable|date|before_or_equal:today',
             'phone' => 'required|string|max:30',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string|max:1000',
@@ -75,7 +102,33 @@ class PatientController extends Controller
             'medical_notes' => 'nullable|string|max:2000',
             'referred_by' => 'nullable|string|max:255',
             'status' => 'required|in:active,inactive',
-        ]);
+        ];
+    }
+
+    /**
+     * Auto-calculate date_of_birth from entered age (or sync age if date_of_birth was passed directly).
+     */
+    private function resolveAgeAndDateOfBirth(array $validated): array
+    {
+        if (isset($validated['age']) && $validated['age'] !== null && $validated['age'] !== '') {
+            $age = (int) $validated['age'];
+            $validated['age'] = $age;
+            $validated['date_of_birth'] = $age === 0
+                ? now()->subDay()->toDateString()
+                : now()->subYears($age)->toDateString();
+        } elseif (! empty($validated['date_of_birth'])) {
+            $validated['age'] = Carbon::parse($validated['date_of_birth'])->age;
+        } else {
+            $validated['age'] = null;
+            $validated['date_of_birth'] = null;
+        }
+
+        return $validated;
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $this->resolveAgeAndDateOfBirth($request->validate($this->patientRules()));
 
         if (auth()->user()->isDoctor()) {
             $validated['assigned_doctor_id'] = auth()->id();
@@ -169,34 +222,9 @@ class PatientController extends Controller
 
     public function update(Request $request, Patient $patient)
     {
-        if (auth()->user()->isDoctor()) {
-            $doctorId = auth()->id();
-            $isAssigned = $patient->assigned_doctor_id === $doctorId;
-            $hasAppointment = $patient->appointments()->where('doctor_id', $doctorId)->exists();
-            $hasTreatment = $patient->patientTreatments()->where('doctor_id', $doctorId)->exists();
+        $this->authorizeDoctorAccess($patient);
 
-            if (! $isAssigned && ! $hasAppointment && ! $hasTreatment) {
-                abort(403, 'Unauthorized access to this patient record.');
-            }
-        }
-
-        $validated = $request->validate([
-            'assigned_doctor_id' => 'nullable|exists:users,id',
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'gender' => 'required|in:male,female,other',
-            'date_of_birth' => 'nullable|date|before:today',
-            'phone' => 'required|string|max:30',
-            'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string|max:1000',
-            'emergency_contact' => 'nullable|string|max:30',
-            'occupation' => 'nullable|string|max:255',
-            'allergies' => 'nullable|string|max:1000',
-            'skin_type' => 'nullable|string|max:255',
-            'medical_notes' => 'nullable|string|max:2000',
-            'referred_by' => 'nullable|string|max:255',
-            'status' => 'required|in:active,inactive',
-        ]);
+        $validated = $this->resolveAgeAndDateOfBirth($request->validate($this->patientRules()));
 
         if (auth()->user()->isDoctor() && empty($validated['assigned_doctor_id'])) {
             $validated['assigned_doctor_id'] = $patient->assigned_doctor_id ?: auth()->id();
@@ -207,6 +235,22 @@ class PatientController extends Controller
         return redirect()
             ->route('patients.show', $patient)
             ->with('success', 'Patient updated successfully.');
+    }
+
+    private function authorizeDoctorAccess(Patient $patient): void
+    {
+        if (! auth()->user()->isDoctor()) {
+            return;
+        }
+
+        $doctorId = auth()->id();
+        $isAssigned = $patient->assigned_doctor_id === $doctorId;
+        $hasAppointment = $patient->appointments()->where('doctor_id', $doctorId)->exists();
+        $hasTreatment = $patient->patientTreatments()->where('doctor_id', $doctorId)->exists();
+
+        if (! $isAssigned && ! $hasAppointment && ! $hasTreatment) {
+            abort(403, 'Unauthorized access to this patient record.');
+        }
     }
 
     public function destroy(Patient $patient)

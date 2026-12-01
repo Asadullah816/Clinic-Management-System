@@ -4,7 +4,7 @@
 
 @section('content')
 
-    @php $canManage = auth()->user()->hasRole('admin', 'receptionist', 'staff'); @endphp
+    @php $canManage = auth()->user()->hasPermission('patients.manage'); @endphp
 
     <div class="card shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
@@ -27,7 +27,7 @@
             <form method="GET" action="{{ route('patients.index') }}" class="row g-2 mb-3">
                 <div class="{{ auth()->user()->isDoctor() ? 'col-md-4' : 'col-md-3' }}">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                        placeholder="Search by patient #, name, or phone...">
+                        placeholder="Search name, MR#, phone, email, or treatment...">
                 </div>
                 @if (! auth()->user()->isDoctor() && isset($doctors))
                     <div class="col-md-2">
@@ -49,7 +49,7 @@
                     </select>
                 </div>
                 <div class="{{ auth()->user()->isDoctor() ? 'col-md-3' : 'col-md-2' }}">
-                    <select name="period" class="form-select" onchange="this.form.submit()">
+                    <select name="period" class="form-select">
                         @foreach ($periods as $value => $label)
                             <option value="{{ $value }}" {{ request('period', 'all') === $value ? 'selected' : '' }}>
                                 {{ $label }}
@@ -65,6 +65,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -72,8 +73,9 @@
                             <th>Patient #</th>
                             <th>Name</th>
                             <th>Doctor</th>
-                            <th>Gender</th>
-                            <th>Phone</th>
+                            <th>Gender / Age</th>
+                            <th>Phone / Email</th>
+                            <th>Treatments</th>
                             <th>Status</th>
                             <th>Registered</th>
                             <th class="text-end">Actions</th>
@@ -84,7 +86,7 @@
                             <tr>
                                 <td class="fw-semibold">{{ $patient->patient_number }}</td>
                                 <td>
-                                    <a href="{{ route('patients.show', $patient) }}" class="text-decoration-none">
+                                    <a href="{{ route('patients.show', $patient) }}" class="text-decoration-none fw-semibold">
                                         {{ $patient->full_name }}
                                     </a>
                                 </td>
@@ -97,8 +99,32 @@
                                         <span class="text-muted small">—</span>
                                     @endif
                                 </td>
-                                <td class="text-capitalize">{{ $patient->gender }}</td>
-                                <td>{{ $patient->phone }}</td>
+                                <td class="text-capitalize">
+                                    {{ $patient->gender }}
+                                    @if ($patient->display_age !== null)
+                                        <div class="small text-muted">{{ $patient->display_age }} yrs</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div>{{ $patient->phone }}</div>
+                                    @if ($patient->email)
+                                        <div class="small text-muted">{{ $patient->email }}</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @php
+                                        $recentTreatments = $patient->patientTreatments->map(fn ($pt) => $pt->procedure_title)->filter()->unique()->take(2);
+                                    @endphp
+                                    @if ($recentTreatments->isNotEmpty())
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach ($recentTreatments as $tName)
+                                                <span class="badge bg-light text-dark border small">{{ \Illuminate\Support\Str::limit($tName, 22) }}</span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="text-muted small">—</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <span
                                         class="badge {{ $patient->status === 'active' ? 'text-bg-success' : 'text-bg-secondary' }}">
@@ -131,7 +157,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">No patients found.</td>
+                                <td colspan="9" class="text-center text-muted py-4">No patients found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -139,6 +165,7 @@
             </div>
 
             {{ $patients->links() }}
+            </div>
 
         </div>
     </div>

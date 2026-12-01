@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FailedImplantController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ImplantBuyerController;
 use App\Http\Controllers\ImplantController;
 use App\Http\Controllers\ImplantPaymentController;
@@ -45,39 +46,41 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/global-search', [GlobalSearchController::class, 'search'])->name('global-search');
 
-    // ---------- Users + Settings (admin only) ----------
-    Route::middleware('role:admin')->group(function () {
+    // ---------- Users + Settings (admin / users.manage permission) ----------
+    Route::middleware('permission:users.manage')->group(function () {
         // 'users/roles' must come BEFORE the users resource
         Route::get('users/roles', [UserController::class, 'roles'])->name('users.roles');
+        Route::put('users/roles', [UserController::class, 'updateRoles'])->name('users.roles.update');
         Route::resource('users', UserController::class)->except(['show']);
 
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
     });
 
-    // ---------- Patients: manage (admin, doctor, receptionist, staff) ----------
+    // ---------- Patients: manage ----------
     // The resource is registered BEFORE patients/{patient} below,
     // so /patients/create matches "create", not {patient}.
-    Route::middleware('role:admin,doctor,receptionist,staff')->group(function () {
+    Route::middleware('permission:patients.manage')->group(function () {
         Route::resource('patients', PatientController::class)->except(['index', 'show']);
     });
 
-    // ---------- Patients: view (every role, incl. accountant) ----------
-    Route::get('patients', [PatientController::class, 'index'])->name('patients.index');
-    Route::get('patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
+    // ---------- Patients: view ----------
+    Route::middleware('permission:patients.view,patients.manage')->group(function () {
+        Route::get('patients', [PatientController::class, 'index'])->name('patients.index');
+        Route::get('patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
 
-    // ---------- Patient History (Pre-App Historical Records & Outstandings) ----------
-    Route::middleware('role:admin,doctor,accountant,receptionist,staff')->group(function () {
+        // ---------- Patient History (Legacy Redirects) ----------
         Route::get('patient-histories/outstanding', [PatientHistoryController::class, 'outstanding'])->name('patient-histories.outstanding');
         Route::post('patient-histories/{patientHistory}/payment', [PatientHistoryController::class, 'recordPayment'])->name('patient-histories.record-payment');
         Route::post('patient-histories/{patientHistory}/pay', [PatientHistoryController::class, 'recordPayment'])->name('patient-histories.payment');
         Route::resource('patient-histories', PatientHistoryController::class);
     });
 
-    // ---------- Medical History (admin, doctor, staff) ----------
+    // ---------- Medical History ----------
     // Create/store nested under the patient; edit/update/destroy on the record.
-    Route::middleware('role:admin,doctor,staff')->group(function () {
+    Route::middleware('permission:medical_histories.manage')->group(function () {
         Route::get('patients/{patient}/medical-histories/create',
             [MedicalHistoryController::class, 'create'])->name('medical-histories.create');
         Route::post('patients/{patient}/medical-histories',
@@ -90,10 +93,10 @@ Route::middleware('auth')->group(function () {
             [MedicalHistoryController::class, 'destroy'])->name('medical-histories.destroy');
     });
 
-    // ---------- Appointments (admin, doctor, receptionist, staff) ----------
+    // ---------- Appointments ----------
     // Written manually (not a resource) so /appointments/create
     // is registered before /appointments/{appointment}.
-    Route::middleware('role:admin,doctor,receptionist,staff')->group(function () {
+    Route::middleware('permission:appointments.manage')->group(function () {
         Route::get('appointments', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::get('appointments/booked-slots', [AppointmentController::class, 'bookedSlots'])->name('appointments.booked-slots');
         Route::get('appointments/create', [AppointmentController::class, 'create'])->name('appointments.create');
@@ -104,18 +107,18 @@ Route::middleware('auth')->group(function () {
         Route::delete('appointments/{appointment}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
     });
 
-    // ---------- Treatments catalog (admin, doctor, staff) ----------
-    Route::middleware('role:admin,doctor,staff')->group(function () {
+    // ---------- Treatments catalog ----------
+    Route::middleware('permission:treatments.manage')->group(function () {
         Route::resource('treatments', TreatmentController::class);
     });
 
-    // ---------- Patient Treatments (admin, doctor, receptionist, staff) ----------
-    Route::middleware('role:admin,doctor,receptionist,staff')->group(function () {
+    // ---------- Patient Treatments ----------
+    Route::middleware('permission:patient_treatments.manage')->group(function () {
         Route::resource('patient-treatments', PatientTreatmentController::class);
     });
 
-    // ---------- Dental Implants (admin, accountant, staff) ----------
-    Route::middleware('role:admin,accountant,staff')->group(function () {
+    // ---------- Dental Implants ----------
+    Route::middleware('permission:implants.manage')->group(function () {
         Route::post('implants/{implant}/restock', [ImplantController::class, 'restock'])->name('implants.restock');
         Route::resource('implants', ImplantController::class);
 
@@ -131,47 +134,42 @@ Route::middleware('auth')->group(function () {
         Route::resource('failed-implants', FailedImplantController::class);
     });
 
-    // ---------- Billing: Invoices (admin, accountant, receptionist) ----------
-    Route::middleware('role:admin,accountant,receptionist')->group(function () {
+    // ---------- Billing: Invoices ----------
+    Route::middleware('permission:billing.manage')->group(function () {
         // print BEFORE the resource so {invoice} can't swallow it
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
         Route::resource('invoices', InvoiceController::class);
     });
 
     // ---------- Billing: Payments ----------
-    Route::middleware('role:admin,accountant,receptionist,doctor,staff')->group(function () {
+    Route::middleware('permission:billing.view_outstanding,billing.manage')->group(function () {
         Route::get('payments/outstanding', [PaymentController::class, 'outstanding'])->name('payments.outstanding');
     });
 
-    Route::middleware('role:admin,accountant,receptionist')->group(function () {
+    Route::middleware('permission:billing.manage')->group(function () {
         Route::get('payments/{payment}/print', [PaymentController::class, 'print'])->name('payments.print');
         Route::resource('payments', PaymentController::class);
     });
 
-    // ---------- Inventory (admin only) ----------
-    Route::middleware('role:admin')->group(function () {
+    // ---------- Inventory & Medicine Usage ----------
+    Route::middleware('permission:inventory.manage')->group(function () {
         Route::resource('medicine-categories', MedicineCategoryController::class);
         Route::resource('suppliers', SupplierController::class);
         Route::resource('medicines', MedicineController::class);
         // A ledger: no edit/update — mistakes are reversed, not rewritten
         Route::resource('stock', StockController::class)->only(['index', 'create', 'store', 'destroy']);
-    });
-
-    // ---------- Medicine Usage (admin, staff) ----------
-    Route::middleware('role:admin,staff')->group(function () {
-        // Ledger: no edit/update
         Route::resource('medicine-usages', MedicineUsageController::class)
             ->only(['index', 'create', 'store', 'destroy']);
     });
 
-    // ---------- Expenses (admin, accountant) ----------
-    Route::middleware('role:admin,accountant')->group(function () {
+    // ---------- Expenses ----------
+    Route::middleware('permission:expenses.manage')->group(function () {
         Route::resource('expense-categories', ExpenseCategoryController::class);
         Route::resource('expenses', ExpenseController::class);
     });
 
-    // ---------- Reports (admin, accountant) ----------
-    Route::middleware('role:admin,accountant')->group(function () {
+    // ---------- Reports ----------
+    Route::middleware('permission:reports.view')->group(function () {
         Route::get('reports/patients', [ReportController::class, 'patients'])->name('reports.patients');
         Route::get('reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
         Route::get('reports/expenses', [ReportController::class, 'expenses'])->name('reports.expenses');

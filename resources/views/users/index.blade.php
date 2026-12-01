@@ -48,6 +48,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -73,6 +74,11 @@
                                     <span class="badge text-bg-{{ $roleColors[$user->role] ?? 'secondary' }}">
                                         {{ \App\Models\User::roles()[$user->role] ?? $user->role }}
                                     </span>
+                                    @if (is_array($user->permissions))
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" title="Has custom checkbox permissions">
+                                            Custom ({{ count($user->permissions) }})
+                                        </span>
+                                    @endif
                                 </td>
                                 <td>{{ $user->created_at->format('d M Y') }}</td>
                                 <td class="text-end">
@@ -103,6 +109,7 @@
             </div>
 
             {{ $users->links() }}
+            </div>
 
         </div>
     </div>

@@ -21,7 +21,7 @@
     </div>
 
     {{-- Outstanding Total Banner --}}
-    <div class="card shadow-sm mb-3 border-0 border-start border-danger border-4 bg-white">
+    <div class="card shadow-sm mb-3 border-0 border-start border-danger border-4 bg-white" data-live-summary>
         <div class="card-body p-4 d-flex justify-content-between align-items-center">
             <div>
                 <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.05em;">Total Pending Receivables from Doctors</span>
@@ -71,7 +71,7 @@
     </div>
 
     {{-- Outstandings Table --}}
-    <div class="card shadow-sm">
+    <div class="card shadow-sm" data-live-results>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">

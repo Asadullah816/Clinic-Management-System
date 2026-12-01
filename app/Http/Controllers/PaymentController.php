@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -24,15 +25,21 @@ class PaymentController extends Controller
     {
         $payments = Payment::with(['patient', 'invoice', 'receivedBy'])
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
-                    $q->whereHas('patient', function ($p) use ($search) {
-                        $p->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%")
-                            ->orWhere('patient_number', 'like', "%{$search}%");
-                    })->orWhereHas('invoice', function ($i) use ($search) {
-                        $i->where('invoice_number', 'like', "%{$search}%");
-                    });
+                    $q->where('reference', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
+                        ->orWhere('payment_method', 'like', "%{$search}%")
+                        ->orWhereHas('patient', function ($p) use ($search) {
+                            Patient::applyIdentitySearch($p, $search);
+                            $p->orWhereHas('patientTreatments', function ($pt) use ($search) {
+                                $pt->where('procedure_name', 'like', "%{$search}%")
+                                    ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"));
+                            });
+                        })->orWhereHas('invoice', function ($i) use ($search) {
+                            $i->where('invoice_number', 'like', "%{$search}%")
+                                ->orWhere('notes', 'like', "%{$search}%");
+                        });
                 });
             })
             ->when($request->filled('payment_method'), function ($query) use ($request) {
@@ -197,13 +204,17 @@ class PaymentController extends Controller
         }
 
         if ($search) {
+            $search = trim($search);
             $query->where(function ($q) use ($search) {
                 $q->where('invoice_number', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%")
                     ->orWhereHas('patient', function ($p) use ($search) {
-                        $p->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%")
-                            ->orWhere('patient_number', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        Patient::applyIdentitySearch($p, $search);
+                        $p->orWhereHas('assignedDoctor', fn ($d) => $d->where('name', 'like', "%{$search}%"))
+                            ->orWhereHas('patientTreatments', function ($pt) use ($search) {
+                                $pt->where('procedure_name', 'like', "%{$search}%")
+                                    ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"));
+                            });
                     });
             });
         }

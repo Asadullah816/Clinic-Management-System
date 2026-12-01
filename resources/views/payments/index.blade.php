@@ -17,7 +17,7 @@
             <form method="GET" action="{{ route('payments.index') }}" class="row g-2 mb-3">
                 <div class="col-md-5">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                        placeholder="Search patient or invoice #...">
+                        placeholder="Search patient, phone, email, treatment, or invoice #...">
                 </div>
                 <div class="col-md-3">
                     <select name="payment_method" class="form-select">
@@ -37,6 +37,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -92,6 +93,7 @@
             </div>
 
             {{ $payments->links() }}
+            </div>
 
         </div>
     </div>

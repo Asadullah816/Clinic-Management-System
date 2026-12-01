@@ -72,7 +72,7 @@
                     </span>
                 </div>
             </div>
-            @if (auth()->user()->isAdmin())
+            @if (auth()->user()->hasPermission('users.manage'))
                 <a href="{{ route('settings.index') }}" class="btn btn-sm btn-outline-light border-0 opacity-75 hover-opacity-100 p-1" title="Settings">
                     <i class="bi bi-gear fs-5"></i>
                 </a>
@@ -80,20 +80,24 @@
         </div>
 
         {{-- Quick Mobile Shortcuts --}}
-        @if (auth()->user()->hasRole('admin', 'doctor', 'receptionist', 'staff'))
+        @if (auth()->user()->hasAnyPermission('patients.manage', 'appointments.manage'))
             <div class="row g-2 mb-3">
-                <div class="col-6">
-                    <a href="{{ route('patients.create') }}" class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center gap-1 py-2 rounded-3 shadow-sm" style="font-size: 0.8rem;">
-                        <i class="bi bi-person-plus-fill"></i>
-                        <span>New Patient</span>
-                    </a>
-                </div>
-                <div class="col-6">
-                    <a href="{{ route('appointments.create') }}" class="btn btn-sm btn-outline-info w-100 d-flex align-items-center justify-content-center gap-1 py-2 rounded-3" style="font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.4);">
-                        <i class="bi bi-calendar-plus"></i>
-                        <span>New Appt</span>
-                    </a>
-                </div>
+                @if (auth()->user()->hasPermission('patients.manage'))
+                    <div class="col-6">
+                        <a href="{{ route('patients.create') }}" class="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center gap-1 py-2 rounded-3 shadow-sm" style="font-size: 0.8rem;">
+                            <i class="bi bi-person-plus-fill"></i>
+                            <span>New Patient</span>
+                        </a>
+                    </div>
+                @endif
+                @if (auth()->user()->hasPermission('appointments.manage'))
+                    <div class="col-6">
+                        <a href="{{ route('appointments.create') }}" class="btn btn-sm btn-outline-info w-100 d-flex align-items-center justify-content-center gap-1 py-2 rounded-3" style="font-size: 0.8rem; border-color: rgba(56, 189, 248, 0.4);">
+                            <i class="bi bi-calendar-plus"></i>
+                            <span>New Appt</span>
+                        </a>
+                    </div>
+                @endif
             </div>
         @endif
 

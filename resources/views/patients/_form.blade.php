@@ -37,14 +37,44 @@
             @enderror
         </div>
         <div class="col-md-4 mb-3">
-            <label for="date_of_birth" class="form-label">Date of Birth</label>
-            <input type="date" id="date_of_birth" name="date_of_birth"
-                value="{{ old('date_of_birth', $patient?->date_of_birth?->format('Y-m-d')) }}"
-                class="form-control @error('date_of_birth') is-invalid @enderror">
-            @error('date_of_birth')
+            <label for="age" class="form-label">Age (Years)</label>
+            <input type="number" id="age" name="age" min="0" max="150"
+                value="{{ old('age', $patient?->display_age) }}"
+                class="form-control @error('age') is-invalid @enderror"
+                placeholder="e.g. 28">
+            <div class="form-text small" id="age_dob_hint">
+                @if (old('age', $patient?->display_age) !== null && old('age', $patient?->display_age) !== '')
+                    Est. birth year: {{ now()->subYears((int) old('age', $patient?->display_age))->year }} (auto-calculated)
+                @else
+                    Date of birth will be auto-calculated from age.
+                @endif
+            </div>
+            @error('age')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
+            @error('date_of_birth')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+            @enderror
         </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const ageInput = document.getElementById('age');
+                const hintEl = document.getElementById('age_dob_hint');
+                if (!ageInput || !hintEl) {
+                    return;
+                }
+                const updateHint = function () {
+                    const val = parseInt(ageInput.value, 10);
+                    if (!isNaN(val) && val >= 0 && val <= 150) {
+                        const birthYear = new Date().getFullYear() - val;
+                        hintEl.textContent = 'Est. birth year: ' + birthYear + ' (auto-calculated)';
+                    } else {
+                        hintEl.textContent = 'Date of birth will be auto-calculated from age.';
+                    }
+                };
+                ageInput.addEventListener('input', updateHint);
+            });
+        </script>
         <div class="col-md-4 mb-3">
             <label for="occupation" class="form-label">Occupation</label>
             <input type="text" id="occupation" name="occupation"

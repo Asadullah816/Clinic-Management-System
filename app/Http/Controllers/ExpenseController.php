@@ -28,10 +28,12 @@ class ExpenseController extends Controller
 
         $query = Expense::with(['expenseCategory', 'createdBy'])
             ->when($request->filled('search'), function ($q) use ($request) {
-                $search = $request->search;
+                $search = trim($request->search);
                 $q->where(function ($sub) use ($search) {
                     $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('reference', 'like', "%{$search}%");
+                        ->orWhere('reference', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('expenseCategory', fn ($c) => $c->where('name', 'like', "%{$search}%"));
                 });
             })
             ->when($request->filled('category_id'), function ($query) use ($request) {

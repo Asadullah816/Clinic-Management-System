@@ -15,7 +15,7 @@
             </div>
         </div>
         <div class="d-flex gap-2">
-            @if (auth()->user()->hasRole('admin', 'accountant', 'staff'))
+            @if (auth()->user()->hasPermission('implants.manage'))
                 <a href="{{ route('implant-sales.outstanding') }}" class="btn btn-outline-info btn-sm">
                     <i class="bi bi-pin-angle me-1"></i> Doctor Implant Outstandings
                 </a>
@@ -24,7 +24,7 @@
     </div>
 
     {{-- Financial Overview Metrics Card --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" data-live-summary>
         <div class="col-md-6">
             <div class="card border-0 shadow-sm rounded-3 bg-white h-100 border-start border-danger border-4">
                 <div class="card-body p-3">
@@ -64,7 +64,7 @@
             <form method="GET" action="{{ route('payments.outstanding') }}" class="row g-2 mb-3">
                 <div class="{{ ! auth()->user()->isDoctor() ? 'col-md-6' : 'col-md-9' }}">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm"
-                        placeholder="Search patient name, MR#, phone, invoice #...">
+                        placeholder="Search patient, MR#, phone, email, treatment, invoice #...">
                 </div>
                 @if (! auth()->user()->isDoctor() && isset($doctors))
                     <div class="col-md-4">
@@ -90,6 +90,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -179,6 +180,7 @@
                     {{ $invoices->links() }}
                 </div>
             @endif
+            </div>
 
         </div>
     </div>

@@ -7,12 +7,12 @@
     @php
         $user = auth()->user();
 
-        // Tab visibility follows the Roles & Access matrix
-        $showMedicalHistory = $user->hasRole('admin', 'doctor', 'staff');
-        $showAppointments = $user->hasRole('admin', 'doctor', 'receptionist', 'staff');
-        $showTreatments = $user->hasRole('admin', 'doctor', 'receptionist', 'staff');
-        $showBilling = $user->hasRole('admin', 'accountant', 'receptionist');
-        $showUsage = $user->hasRole('admin', 'doctor', 'staff');
+        // Tab visibility follows dynamic permissions
+        $showMedicalHistory = $user->hasPermission('medical_histories.manage');
+        $showAppointments = $user->hasPermission('appointments.manage');
+        $showTreatments = $user->hasPermission('patient_treatments.manage');
+        $showBilling = $user->hasPermission('billing.manage');
+        $showUsage = $user->hasPermission('inventory.manage') || $user->hasPermission('patient_treatments.manage');
     @endphp
 
     {{-- Patient header card --}}
@@ -34,9 +34,8 @@
                     <span class="me-3"><i class="bi bi-hash me-1"></i>{{ $patient->patient_number }}</span>
                     <span class="me-3 text-capitalize"><i
                             class="bi bi-gender-ambiguous me-1"></i>{{ $patient->gender }}</span>
-                    @if ($patient->date_of_birth)
-                        <span class="me-3"><i class="bi bi-cake me-1"></i>{{ $patient->date_of_birth->format('d M Y') }}
-                            ({{ $patient->date_of_birth->age }} yrs)</span>
+                    @if ($patient->display_age !== null)
+                        <span class="me-3"><i class="bi bi-cake me-1"></i>Age: {{ $patient->display_age }} yrs</span>
                     @endif
                     <span class="me-3"><i class="bi bi-telephone me-1"></i>{{ $patient->phone }}</span>
                     @if ($patient->email)
@@ -46,18 +45,18 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2">
-                @if ($user->hasRole('admin', 'doctor', 'receptionist', 'staff'))
+                @if ($user->hasPermission('patient_treatments.manage'))
                     <a href="{{ route('patient-treatments.create', ['patient_id' => $patient->id, 'redirect' => 'patient']) }}"
                         class="btn btn-primary btn-sm">
                         <i class="bi bi-bandaid me-1"></i> Record Treatment &amp; Billing
                     </a>
                 @endif
-                @if ($user->hasRole('admin', 'doctor', 'staff'))
+                @if ($user->hasPermission('medical_histories.manage'))
                     <a href="{{ route('medical-histories.create', $patient) }}" class="btn btn-outline-info btn-sm">
                         <i class="bi bi-clipboard2-pulse me-1"></i> Add Clinical Notes
                     </a>
                 @endif
-                @if ($user->hasRole('admin', 'receptionist', 'staff'))
+                @if ($user->hasPermission('patients.manage'))
                     <a href="{{ route('patients.edit', $patient) }}" class="btn btn-outline-primary btn-sm">
                         <i class="bi bi-pencil me-1"></i> Edit
                     </a>
@@ -219,7 +218,7 @@
                         <div class="fw-semibold text-dark">
                             <i class="bi bi-bandaid me-1 text-primary"></i> Previous Treatments &amp; Financial Records
                         </div>
-                        @if ($user->hasRole('admin', 'doctor', 'receptionist', 'staff'))
+                        @if ($user->hasPermission('patient_treatments.manage'))
                             <a href="{{ route('patient-treatments.create', ['patient_id' => $patient->id, 'redirect' => 'patient']) }}"
                                 class="btn btn-primary btn-sm py-1">
                                 <i class="bi bi-plus-lg me-1"></i> Record Treatment &amp; Billing

@@ -1,58 +1,67 @@
 @php
     $prefix = $prefix ?? 'nav';
+    $navUser = auth()->user();
 @endphp
 
 <ul class="nav nav-pills flex-column gap-1">
 
     {{-- 1. Main / Dashboard (Standalone link) --}}
-    <li class="nav-item">
-        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
-            <i class="bi bi-speedometer2 me-2"></i> Dashboard
-        </a>
-    </li>
+    @if ($navUser->hasPermission('dashboard.view'))
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                <i class="bi bi-speedometer2 me-2"></i> Dashboard
+            </a>
+        </li>
+    @endif
 
     {{-- 2. Patients & Care (Dropdown Group) --}}
-    @php
-        $isPatientsActive = request()->routeIs('patients.*', 'appointments.*');
-    @endphp
-    <li class="nav-item">
-        <a class="group-toggle {{ $isPatientsActive ? 'active-group' : 'collapsed' }}"
-            href="#{{ $prefix }}-patients-group" data-bs-toggle="collapse" role="button"
-            aria-expanded="{{ $isPatientsActive ? 'true' : 'false' }}"
-            aria-controls="{{ $prefix }}-patients-group">
-            <span class="d-flex align-items-center">
-                <i class="bi bi-people me-2 text-primary"></i> Patients &amp; Care
-            </span>
-            <i class="bi bi-chevron-down submenu-arrow"></i>
-        </a>
-        <div class="collapse {{ $isPatientsActive ? 'show' : '' }}" id="{{ $prefix }}-patients-group">
-            <ul class="submenu-list">
-                <li>
-                    <a class="sub-nav-link {{ request()->routeIs('patients.index', 'patients.show') ? 'active' : '' }}"
-                        href="{{ route('patients.index') }}">
-                        <i class="bi bi-person-lines-fill me-2"></i> {{ auth()->user()->isDoctor() ? 'My Patients' : 'All Patients' }}
-                    </a>
-                </li>
-                @if (auth()->user()->hasRole('admin', 'doctor', 'receptionist', 'staff'))
-                    <li>
-                        <a class="sub-nav-link {{ request()->routeIs('patients.create') ? 'active' : '' }}"
-                            href="{{ route('patients.create') }}">
-                            <i class="bi bi-person-plus me-2"></i> Add Patient
-                        </a>
-                    </li>
-                    <li>
-                        <a class="sub-nav-link {{ request()->routeIs('appointments.*') ? 'active' : '' }}"
-                            href="{{ route('appointments.index') }}">
-                            <i class="bi bi-calendar-check me-2"></i> {{ auth()->user()->isDoctor() ? 'My Schedule' : 'Appointments' }}
-                        </a>
-                    </li>
-                @endif
-            </ul>
-        </div>
-    </li>
+    @if ($navUser->hasAnyPermission('patients.view', 'patients.manage', 'appointments.manage'))
+        @php
+            $isPatientsActive = request()->routeIs('patients.*', 'appointments.*');
+        @endphp
+        <li class="nav-item">
+            <a class="group-toggle {{ $isPatientsActive ? 'active-group' : 'collapsed' }}"
+                href="#{{ $prefix }}-patients-group" data-bs-toggle="collapse" role="button"
+                aria-expanded="{{ $isPatientsActive ? 'true' : 'false' }}"
+                aria-controls="{{ $prefix }}-patients-group">
+                <span class="d-flex align-items-center">
+                    <i class="bi bi-people me-2 text-primary"></i> Patients &amp; Care
+                </span>
+                <i class="bi bi-chevron-down submenu-arrow"></i>
+            </a>
+            <div class="collapse {{ $isPatientsActive ? 'show' : '' }}" id="{{ $prefix }}-patients-group">
+                <ul class="submenu-list">
+                    @if ($navUser->hasAnyPermission('patients.view', 'patients.manage'))
+                        <li>
+                            <a class="sub-nav-link {{ request()->routeIs('patients.index', 'patients.show') ? 'active' : '' }}"
+                                href="{{ route('patients.index') }}">
+                                <i class="bi bi-person-lines-fill me-2"></i> {{ $navUser->isDoctor() ? 'My Patients' : 'All Patients' }}
+                            </a>
+                        </li>
+                    @endif
+                    @if ($navUser->hasPermission('patients.manage'))
+                        <li>
+                            <a class="sub-nav-link {{ request()->routeIs('patients.create') ? 'active' : '' }}"
+                                href="{{ route('patients.create') }}">
+                                <i class="bi bi-person-plus me-2"></i> Add Patient
+                            </a>
+                        </li>
+                    @endif
+                    @if ($navUser->hasPermission('appointments.manage'))
+                        <li>
+                            <a class="sub-nav-link {{ request()->routeIs('appointments.*') ? 'active' : '' }}"
+                                href="{{ route('appointments.index') }}">
+                                <i class="bi bi-calendar-check me-2"></i> {{ $navUser->isDoctor() ? 'My Schedule' : 'Appointments' }}
+                            </a>
+                        </li>
+                    @endif
+                </ul>
+            </div>
+        </li>
+    @endif
 
     {{-- 3. Dental Treatments (Dropdown Group) --}}
-    @if (auth()->user()->hasRole('admin', 'doctor', 'receptionist', 'staff'))
+    @if ($navUser->hasAnyPermission('treatments.manage', 'patient_treatments.manage'))
         @php
             $isTreatmentsActive = request()->routeIs('treatments.*', 'patient-treatments.*');
         @endphp
@@ -68,7 +77,7 @@
             </a>
             <div class="collapse {{ $isTreatmentsActive ? 'show' : '' }}" id="{{ $prefix }}-treatments-group">
                 <ul class="submenu-list">
-                    @if (auth()->user()->hasRole('admin', 'doctor', 'staff'))
+                    @if ($navUser->hasPermission('treatments.manage'))
                         <li>
                             <a class="sub-nav-link {{ request()->routeIs('treatments.*') ? 'active' : '' }}"
                                 href="{{ route('treatments.index') }}">
@@ -76,19 +85,21 @@
                             </a>
                         </li>
                     @endif
-                    <li>
-                        <a class="sub-nav-link {{ request()->routeIs('patient-treatments.*') ? 'active' : '' }}"
-                            href="{{ route('patient-treatments.index') }}">
-                            <i class="bi bi-clipboard2-check me-2"></i> {{ auth()->user()->isDoctor() ? 'My Treatments' : 'Patient Treatments' }}
-                        </a>
-                    </li>
+                    @if ($navUser->hasPermission('patient_treatments.manage'))
+                        <li>
+                            <a class="sub-nav-link {{ request()->routeIs('patient-treatments.*') ? 'active' : '' }}"
+                                href="{{ route('patient-treatments.index') }}">
+                                <i class="bi bi-clipboard2-check me-2"></i> {{ $navUser->isDoctor() ? 'My Treatments' : 'Patient Treatments' }}
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             </div>
         </li>
     @endif
 
     {{-- 4. Dental Implants (Dropdown Group - Separate Module) --}}
-    @if (auth()->user()->hasRole('admin', 'accountant', 'staff'))
+    @if ($navUser->hasPermission('implants.manage'))
         @php
             $isImplantsActive = request()->routeIs('implants.*', 'implant-buyers.*', 'implant-sales.*', 'implant-payments.*', 'failed-implants.*');
         @endphp
@@ -152,7 +163,7 @@
     @endif
 
     {{-- 5. Billing & Finance (Dropdown Group) --}}
-    @if (auth()->user()->hasRole('admin', 'accountant', 'receptionist', 'doctor'))
+    @if ($navUser->hasAnyPermission('billing.manage', 'billing.view_outstanding'))
         @php
             $isBillingActive = request()->routeIs('invoices.*', 'payments.*');
         @endphp
@@ -168,7 +179,7 @@
             </a>
             <div class="collapse {{ $isBillingActive ? 'show' : '' }}" id="{{ $prefix }}-billing-group">
                 <ul class="submenu-list">
-                    @if (!auth()->user()->isDoctor())
+                    @if ($navUser->hasPermission('billing.manage'))
                         <li>
                             <a class="sub-nav-link {{ request()->routeIs('invoices.*') ? 'active' : '' }}"
                                 href="{{ route('invoices.index') }}">
@@ -182,19 +193,21 @@
                             </a>
                         </li>
                     @endif
-                    <li>
-                        <a class="sub-nav-link {{ request()->routeIs('payments.outstanding') ? 'active' : '' }}"
-                            href="{{ route('payments.outstanding') }}">
-                            <i class="bi bi-exclamation-circle me-2"></i> Outstanding Dues
-                        </a>
-                    </li>
+                    @if ($navUser->hasAnyPermission('billing.view_outstanding', 'billing.manage'))
+                        <li>
+                            <a class="sub-nav-link {{ request()->routeIs('payments.outstanding') ? 'active' : '' }}"
+                                href="{{ route('payments.outstanding') }}">
+                                <i class="bi bi-exclamation-circle me-2"></i> Outstanding Dues
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             </div>
         </li>
     @endif
 
     {{-- 5. Expenses (Dropdown Group) --}}
-    @if (auth()->user()->hasRole('admin', 'accountant'))
+    @if ($navUser->hasPermission('expenses.manage'))
         @php
             $isExpensesActive = request()->routeIs('expenses.*', 'expense-categories.*');
         @endphp
@@ -231,7 +244,7 @@
     @php
         $showPharmacyStock = false;
     @endphp
-    @if ($showPharmacyStock && auth()->user()->hasRole('admin', 'staff'))
+    @if ($showPharmacyStock && $navUser->hasPermission('inventory.manage'))
         @php
             $isInventoryActive = request()->routeIs(
                 'medicines.*',
@@ -291,7 +304,7 @@
     @endif
 
     {{-- 7. Reports & Analytics (Dropdown Group) --}}
-    @if (auth()->user()->hasRole('admin', 'accountant'))
+    @if ($navUser->hasPermission('reports.view'))
         @php
             $isReportsActive = request()->routeIs('reports.*');
         @endphp
@@ -348,8 +361,8 @@
         </li>
     @endif
 
-    {{-- 8. Administration (Dropdown Group - Admin Only) --}}
-    @if (auth()->user()->isAdmin())
+    {{-- 8. Administration (Dropdown Group) --}}
+    @if ($navUser->hasPermission('users.manage'))
         @php
             $isAdminActive = request()->routeIs('users.*', 'settings.*');
         @endphp

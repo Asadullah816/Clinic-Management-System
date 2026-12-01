@@ -27,6 +27,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'permissions',
     ];
 
     protected $hidden = [
@@ -38,6 +39,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed', // auto-hashes any plain password assigned
+            'permissions' => 'array',
         ];
     }
 
@@ -76,6 +78,54 @@ class User extends Authenticatable
     public function hasRole(...$roles): bool
     {
         return in_array($this->role, $roles);
+    }
+
+    /**
+     * Check whether the user holds a given permission key (custom overrides or role matrix).
+     */
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if (is_array($this->permissions)) {
+            return in_array($permission, $this->permissions, true);
+        }
+
+        return in_array($permission, RolePermission::getForRole($this->role), true);
+    }
+
+    /**
+     * Check whether the user holds any of the supplied permissions.
+     */
+    public function hasAnyPermission(string ...$permissions): bool
+    {
+        foreach ($permissions as $permission) {
+            if ($this->hasPermission($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Effective list of permission keys assigned to this user.
+     *
+     * @return array<int, string>
+     */
+    public function effectivePermissions(): array
+    {
+        if ($this->isAdmin()) {
+            return array_keys(RolePermission::allPermissions());
+        }
+
+        if (is_array($this->permissions)) {
+            return $this->permissions;
+        }
+
+        return RolePermission::getForRole($this->role);
     }
 
     public function medicalHistories()

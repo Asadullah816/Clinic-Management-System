@@ -83,14 +83,17 @@ class AppointmentController extends Controller
             ->when($user && ! $user->isDoctor() && $request->filled('doctor_id'), function ($query) use ($request) {
                 $query->where('doctor_id', $request->doctor_id);
             })
-            // Search by patient name, patient number, or phone
+            // Search by patient, phone, email, treatment, doctor, or notes
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
-                $query->whereHas('patient', function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('patient_number', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
+                $search = trim($request->search);
+                $query->where(function ($outer) use ($search) {
+                    $outer->where('notes', 'like', "%{$search}%")
+                        ->orWhereHas('patient', function ($q) use ($search) {
+                            Patient::applyIdentitySearch($q, $search);
+                        })
+                        ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('treatments', fn ($t) => $t->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$search}%"));
                 });
             })
             ->when($request->filled('status'), function ($query) use ($request) {

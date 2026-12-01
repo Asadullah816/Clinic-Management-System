@@ -5,7 +5,7 @@
 @section('content')
 
     {{-- Filtered total summary card --}}
-    <div class="card shadow-sm mb-3 border-start border-danger border-4">
+    <div class="card shadow-sm mb-3 border-start border-danger border-4" data-live-summary>
         <div class="card-body d-flex justify-content-between align-items-center py-3">
             <div>
                 <div class="text-muted small">
@@ -46,7 +46,7 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <select name="period" class="form-select" onchange="this.form.submit()">
+                    <select name="period" class="form-select">
                         @foreach ($periods as $value => $label)
                             <option value="{{ $value }}"
                                 {{ request('period', 'all') === $value ? 'selected' : '' }}>
@@ -62,6 +62,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -117,6 +118,7 @@
             </div>
 
             {{ $expenses->links() }}
+            </div>
 
         </div>
     </div>

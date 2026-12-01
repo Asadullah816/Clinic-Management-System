@@ -30,12 +30,19 @@ class ImplantSaleController extends Controller
         }
 
         if ($search) {
+            $search = trim($search);
             $query->where(function ($q) use ($search) {
                 $q->where('sale_number', 'like', "%{$search}%")
                     ->orWhere('patient_reference', 'like', "%{$search}%")
                     ->orWhereHas('buyer', function ($b) use ($search) {
                         $b->where('doctor_name', 'like', "%{$search}%")
-                            ->orWhere('clinic_hospital_name', 'like', "%{$search}%");
+                            ->orWhere('clinic_hospital_name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('items.implant', function ($imp) use ($search) {
+                        $imp->where('name', 'like', "%{$search}%")
+                            ->orWhere('brand', 'like', "%{$search}%");
                     });
             });
         }
@@ -67,12 +74,18 @@ class ImplantSaleController extends Controller
         }
 
         if ($search) {
+            $search = trim($search);
             $query->where(function ($q) use ($search) {
                 $q->where('sale_number', 'like', "%{$search}%")
                     ->orWhereHas('buyer', function ($b) use ($search) {
                         $b->where('doctor_name', 'like', "%{$search}%")
                             ->orWhere('clinic_hospital_name', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('items.implant', function ($imp) use ($search) {
+                        $imp->where('name', 'like', "%{$search}%")
+                            ->orWhere('brand', 'like', "%{$search}%");
                     });
             });
         }

@@ -17,7 +17,7 @@
             <form method="GET" action="{{ route('treatments.index') }}" class="row g-2 mb-3">
                 <div class="col-md-6">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                        placeholder="Search by name or description...">
+                        placeholder="Search treatment, description, or patient...">
                 </div>
                 <div class="col-md-3">
                     <select name="status" class="form-select">
@@ -33,6 +33,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -82,6 +83,7 @@
             </div>
 
             {{ $treatments->links() }}
+            </div>
 
         </div>
     </div>

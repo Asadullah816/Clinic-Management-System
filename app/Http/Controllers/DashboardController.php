@@ -53,11 +53,15 @@ class DashboardController extends Controller
                 $q->where('status', $apptStatus);
             })
             ->when($apptSearch, function ($q) use ($apptSearch) {
-                $q->whereHas('patient', function ($p) use ($apptSearch) {
-                    $p->where('first_name', 'like', "%{$apptSearch}%")
-                        ->orWhere('last_name', 'like', "%{$apptSearch}%")
-                        ->orWhere('patient_number', 'like', "%{$apptSearch}%")
-                        ->orWhere('phone', 'like', "%{$apptSearch}%");
+                $apptSearch = trim($apptSearch);
+                $q->where(function ($outer) use ($apptSearch) {
+                    $outer->where('notes', 'like', "%{$apptSearch}%")
+                        ->orWhereHas('patient', function ($p) use ($apptSearch) {
+                            Patient::applyIdentitySearch($p, $apptSearch);
+                        })
+                        ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$apptSearch}%"))
+                        ->orWhereHas('treatments', fn ($t) => $t->where('name', 'like', "%{$apptSearch}%"))
+                        ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$apptSearch}%"));
                 });
             })
             ->orderBy('appointment_time')
@@ -69,10 +73,10 @@ class DashboardController extends Controller
             })
             ->count();
 
-        $showAppointments = $user->hasRole('admin', 'doctor', 'receptionist', 'staff');
+        $showAppointments = $user->hasPermission('appointments.manage');
 
-        // ================= Financial (admin, accountant) — period-scoped =================
-        $showFinancial = $user->hasRole('admin', 'accountant');
+        // ================= Financial (admin, accountant / dashboard.financial permission) — period-scoped =================
+        $showFinancial = $user->hasPermission('dashboard.financial');
         $periodRevenue = 0;
         $periodExpenses = 0;
         $periodProfit = 0;
@@ -104,7 +108,7 @@ class DashboardController extends Controller
         $lowStockCount = 0;
         $expiredCount = 0;
 
-        if ($showInventory && $user->hasRole('admin', 'staff')) {
+        if ($showInventory && $user->hasPermission('inventory.manage')) {
             $totalProducts = Medicine::count();
             $lowStockCount = Medicine::whereColumn('stock_quantity', '<=', 'minimum_stock')->count();
             $expiredCount = Medicine::whereDate('expiry_date', '<', today())->count();

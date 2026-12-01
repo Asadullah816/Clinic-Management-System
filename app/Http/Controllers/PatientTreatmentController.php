@@ -143,11 +143,16 @@ class PatientTreatmentController extends Controller
                 $query->where('doctor_id', $request->doctor_id);
             })
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = $request->search;
-                $query->whereHas('patient', function ($q) use ($search) {
-                    $q->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('patient_number', 'like', "%{$search}%");
+                $search = trim($request->search);
+                $query->where(function ($outer) use ($search) {
+                    $outer->where('procedure_name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
+                        ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('treatmentMedicines.medicine', fn ($m) => $m->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('patient', function ($q) use ($search) {
+                            Patient::applyIdentitySearch($q, $search);
+                        });
                 });
             })
             ->orderByDesc('treatment_date')

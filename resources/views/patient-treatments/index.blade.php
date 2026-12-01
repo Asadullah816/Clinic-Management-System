@@ -22,7 +22,7 @@
             <form method="GET" action="{{ route('patient-treatments.index') }}" class="row g-2 mb-3">
                 <div class="{{ auth()->user()->isDoctor() ? 'col-md-9' : 'col-md-5' }}">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                        placeholder="Search patient name or #...">
+                        placeholder="Search patient, treatment, phone, email, or doctor...">
                 </div>
                 @if (! auth()->user()->isDoctor() && isset($doctors))
                     <div class="col-md-4">
@@ -43,6 +43,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -141,6 +142,7 @@
             </div>
 
             {{ $patientTreatments->links() }}
+            </div>
 
         </div>
     </div>

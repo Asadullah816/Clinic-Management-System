@@ -17,7 +17,7 @@
             <form method="GET" action="{{ route('reports.patients') }}" class="row g-2 mb-3 no-print">
                 <div class="col-md-5">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control"
-                        placeholder="Search patient name or #...">
+                        placeholder="Search patient, MR#, phone, email, or treatment...">
                 </div>
                 <div class="col-md-4">
                     <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i>
@@ -26,6 +26,7 @@
                 </div>
             </form>
 
+            <div data-live-results>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
@@ -64,6 +65,7 @@
             </div>
 
             {{ $patients->links() }}
+            </div>
 
             <div class="text-muted small">
                 Visits = completed appointments. Figures cover the patient's full history.
