@@ -148,7 +148,7 @@
                 @if ($address = \App\Models\Setting::get('address'))
                     <div style="font-size: 11px;">{{ $address }}</div>
                 @endif
-                <div style="font-size: 11px;">Ph: {{ \App\Models\Setting::get('phone', '03489030035') }}</div>
+                @include('partials.print-clinic-contact', ['class' => '', 'style' => 'font-size: 11px;'])
             </div>
 
             <div class="receipt-divider"></div>
@@ -273,7 +273,7 @@
                         @if ($address = \App\Models\Setting::get('address'))
                             <div class="text-muted small">{{ $address }}</div>
                         @endif
-                        <div class="text-muted small">Ph: {{ \App\Models\Setting::get('phone', '03489030035') }}</div>
+                        @include('partials.print-clinic-contact')
                     </div>
                 </div>
                 <div class="text-end">

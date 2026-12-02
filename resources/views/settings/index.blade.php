@@ -50,6 +50,27 @@
                         @enderror
                     </div>
                     <div class="col-md-4 mb-3">
+                        <label for="cell_no" class="form-label">Cell No</label>
+                        <input type="text" id="cell_no" name="cell_no"
+                            value="{{ old('cell_no', \App\Models\Setting::get('cell_no')) }}"
+                            class="form-control @error('cell_no') is-invalid @enderror" placeholder="e.g. 03001234567">
+                        @error('cell_no')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="whatsapp_number" class="form-label">WhatsApp Number</label>
+                        <input type="text" id="whatsapp_number" name="whatsapp_number"
+                            value="{{ old('whatsapp_number', \App\Models\Setting::get('whatsapp_number')) }}"
+                            class="form-control @error('whatsapp_number') is-invalid @enderror" placeholder="e.g. 03001234567">
+                        @error('whatsapp_number')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
                         <label for="email" class="form-label">Email</label>
                         <input type="email" id="email" name="email"
                             value="{{ old('email', \App\Models\Setting::get('email')) }}"
@@ -58,7 +79,7 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-6 mb-3">
                         <label for="currency" class="form-label">Currency Code</label>
                         <input type="text" id="currency" name="currency"
                             value="{{ old('currency', \App\Models\Setting::get('currency', 'PKR')) }}"

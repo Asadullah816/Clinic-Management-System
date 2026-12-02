@@ -37,7 +37,10 @@
                 <div>
                     <h4 class="mb-0 fw-bold text-primary">{{ \App\Models\Setting::get('clinic_name', config('app.name', 'Dr Badshah Afsar')) }}</h4>
                     <div class="text-muted small">Dental Surgery, Implantology &amp; Oral Care</div>
-                    <div class="text-muted small">Ph: {{ \App\Models\Setting::get('phone', '03489030035') }} &bull; {{ \App\Models\Setting::get('address', 'Clinic Address') }}</div>
+                    @if ($address = \App\Models\Setting::get('address'))
+                        <div class="text-muted small">{{ $address }}</div>
+                    @endif
+                    @include('partials.print-clinic-contact')
                 </div>
             </div>
             <div class="text-end">

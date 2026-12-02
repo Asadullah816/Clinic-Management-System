@@ -18,6 +18,8 @@ class SettingController extends Controller
             'clinic_name' => 'required|string|max:255',
             'address' => 'nullable|string|max:1000',
             'phone' => 'nullable|string|max:30',
+            'cell_no' => 'nullable|string|max:30',
+            'whatsapp_number' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:255',
             'currency' => 'nullable|string|max:10',
         ]);

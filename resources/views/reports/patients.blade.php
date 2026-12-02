@@ -27,44 +27,45 @@
             </form>
 
             <div data-live-results>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Patient</th>
-                            <th>Visits</th>
-                            <th>Treatment Cost (PKR)</th>
-                            <th>Total Paid (PKR)</th>
-                            <th>Total Due (PKR)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($patients as $patient)
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
                             <tr>
-                                <td>
-                                    <a href="{{ route('patients.show', $patient) }}"
-                                        class="text-decoration-none fw-semibold">
-                                        {{ $patient->full_name }}
-                                    </a>
-                                    <div class="text-muted small">{{ $patient->patient_number }}</div>
-                                </td>
-                                <td><span class="badge text-bg-light text-dark">{{ $patient->completed_visits }}</span></td>
-                                <td>PKR {{ number_format($patient->treatment_cost_total ?? 0, 2) }}</td>
-                                <td class="text-success">PKR {{ number_format($patient->paid_total ?? 0, 2) }}</td>
-                                <td class="{{ ($patient->due_total ?? 0) > 0 ? 'text-danger fw-semibold' : '' }}">
-                                    PKR {{ number_format($patient->due_total ?? 0, 2) }}
-                                </td>
+                                <th>Patient</th>
+                                <th>Visits</th>
+                                <th>Treatment Cost (PKR)</th>
+                                <th>Total Paid (PKR)</th>
+                                <th>Total Due (PKR)</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No patients found.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @forelse ($patients as $patient)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('patients.show', $patient) }}"
+                                            class="text-decoration-none fw-semibold">
+                                            {{ $patient->full_name }}
+                                        </a>
+                                        <div class="text-muted small">{{ $patient->patient_number }}</div>
+                                    </td>
+                                    <td><span class="badge text-bg-light text-dark">{{ $patient->completed_visits }}</span>
+                                    </td>
+                                    <td>PKR {{ number_format($patient->treatment_cost_total ?? 0, 2) }}</td>
+                                    <td class="text-success">PKR {{ number_format($patient->paid_total ?? 0, 2) }}</td>
+                                    <td class="{{ ($patient->due_total ?? 0) > 0 ? 'text-danger fw-semibold' : '' }}">
+                                        PKR {{ number_format($patient->due_total ?? 0, 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No patients found.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
 
-            {{ $patients->links() }}
+                {{ $patients->links() }}
             </div>
 
             <div class="text-muted small">
