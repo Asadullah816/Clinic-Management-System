@@ -56,12 +56,17 @@
                             <th>Name</th>
                             <th>Email</th>
                             <th>Role</th>
+                            <th>Assigned Permissions</th>
                             <th>Created</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($users as $user)
+                            @php
+                                $allPermsMeta = \App\Models\RolePermission::allPermissions();
+                                $userPerms = $user->effectivePermissions();
+                            @endphp
                             <tr>
                                 <td class="fw-semibold">
                                     {{ $user->name }}
@@ -78,6 +83,21 @@
                                         <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" title="Has custom checkbox permissions">
                                             Custom ({{ count($user->permissions) }})
                                         </span>
+                                    @endif
+                                </td>
+                                <td style="max-width: 340px;">
+                                    @if ($user->isAdmin())
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Full Access (All Modules)</span>
+                                    @elseif (empty($userPerms))
+                                        <span class="text-muted small fst-italic">No permissions assigned</span>
+                                    @else
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach ($userPerms as $pKey)
+                                                <span class="badge bg-light text-dark border" style="font-size: 0.7rem; font-weight: 500;">
+                                                    {{ $allPermsMeta[$pKey]['label'] ?? $pKey }}
+                                                </span>
+                                            @endforeach
+                                        </div>
                                     @endif
                                 </td>
                                 <td>{{ $user->created_at->format('d M Y') }}</td>
@@ -101,7 +121,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">No users found.</td>
+                                <td colspan="6" class="text-center text-muted py-4">No users found.</td>
                             </tr>
                         @endforelse
                     </tbody>

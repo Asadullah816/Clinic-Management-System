@@ -75,14 +75,19 @@ class UserController extends Controller
         $customPermissions = null;
         if ($validated['role'] !== User::ROLE_ADMIN && $request->has('permissions_form_present')) {
             $submittedPerms = array_values(array_unique(array_intersect($request->input('permissions', []), $validKeys)));
-            $roleDefaults = RolePermission::getForRole($validated['role']);
-            $sortedSubmitted = $submittedPerms;
-            $sortedDefaults = $roleDefaults;
-            sort($sortedSubmitted);
-            sort($sortedDefaults);
 
-            if ($sortedSubmitted !== $sortedDefaults) {
-                $customPermissions = $submittedPerms;
+            if ($request->boolean('apply_to_role')) {
+                RolePermission::syncForRole($validated['role'], $submittedPerms);
+            } else {
+                $roleDefaults = RolePermission::getForRole($validated['role']);
+                $sortedSubmitted = $submittedPerms;
+                $sortedDefaults = $roleDefaults;
+                sort($sortedSubmitted);
+                sort($sortedDefaults);
+
+                if ($sortedSubmitted !== $sortedDefaults) {
+                    $customPermissions = $submittedPerms;
+                }
             }
         }
 
@@ -144,14 +149,13 @@ class UserController extends Controller
                 $user->permissions = null;
             } else {
                 $submittedPerms = array_values(array_unique(array_intersect($request->input('permissions', []), $validKeys)));
-                $roleDefaults = RolePermission::getForRole($user->role);
-                $sortedSubmitted = $submittedPerms;
-                $sortedDefaults = $roleDefaults;
-                sort($sortedSubmitted);
-                sort($sortedDefaults);
 
-                // Inherit role automatically when checkboxes match role defaults; otherwise store exact custom list
-                $user->permissions = ($sortedSubmitted === $sortedDefaults) ? null : $submittedPerms;
+                if ($request->boolean('apply_to_role')) {
+                    RolePermission::syncForRole($user->role, $submittedPerms);
+                    $user->permissions = null;
+                } else {
+                    $user->permissions = $submittedPerms;
+                }
             }
         }
 
@@ -199,12 +203,19 @@ class UserController extends Controller
     }
 
     /**
-     * Save role permissions from the checkbox matrix.
+     * Save role permissions from the checkbox matrix and sync all users of each role.
      */
     public function updateRoles(Request $request)
     {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('role_permissions')) {
+            return redirect()
+                ->route('users.roles')
+                ->with('error', 'Database table role_permissions is missing. Please run php artisan migrate.');
+        }
+
         if ($request->boolean('reset_defaults')) {
             RolePermission::resetAllToDefaults();
+            User::where('role', '!=', User::ROLE_ADMIN)->update(['permissions' => null]);
 
             return redirect()
                 ->route('users.roles')
@@ -218,7 +229,7 @@ class UserController extends Controller
 
         foreach ($editableRoles as $roleKey) {
             $rolePerms = isset($submitted[$roleKey]) && is_array($submitted[$roleKey])
-                ? array_values(array_intersect($submitted[$roleKey], $validKeys))
+                ? array_values(array_unique(array_intersect($submitted[$roleKey], $validKeys)))
                 : [];
 
             RolePermission::syncForRole($roleKey, $rolePerms);

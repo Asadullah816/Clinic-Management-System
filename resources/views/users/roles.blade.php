@@ -5,7 +5,7 @@
 @section('content')
 
     @php
-        $groupedPermissions = collect($permissions)->groupBy('group');
+        $groupedPermissions = collect($permissions)->groupBy('group', true);
     @endphp
 
     <div class="card shadow-sm">
@@ -35,8 +35,7 @@
                 <div class="alert alert-info border-0 py-2 px-3 small d-flex align-items-center mb-3">
                     <i class="bi bi-info-circle-fill me-2 fs-5"></i>
                     <div>
-                        <strong>Super Admin</strong> always retains full access to every module. For individual per-user overrides, edit any user under
-                        <a href="{{ route('users.index') }}" class="fw-semibold">Administration &rarr; Users</a>.
+                        <strong>Super Admin</strong> always retains full access to every module. Checking or unchecking permissions below updates all users assigned to each role (while Doctors always remain scoped to their own patients).
                     </div>
                 </div>
 
@@ -107,7 +106,7 @@
 
                 <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                     <span class="text-muted small">
-                        <i class="bi bi-check2-square me-1"></i> Checked boxes grant access to both navigation menus and backend routes.
+                        <i class="bi bi-check2-square me-1"></i> Checked boxes grant access to navigation menus, backend routes, and user accounts of that role.
                     </span>
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="bi bi-check-lg me-1"></i> Save Permissions
