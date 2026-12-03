@@ -62,11 +62,8 @@
                             <tr>
                                 <td class="text-nowrap">{{ $patientTreatment->treatment_date->format('d M Y') }}</td>
                                 <td>
-                                    <a href="{{ route('patients.show', $patientTreatment->patient) }}"
-                                        class="fw-semibold text-decoration-none">
-                                        {{ $patientTreatment->patient->full_name }}
-                                    </a>
-                                    <div class="small text-muted">{{ $patientTreatment->patient->patient_number }}</div>
+                                    @include('partials.patient-link', ['patient' => $patientTreatment->patient, 'class' => 'fw-semibold text-decoration-none'])
+                                    <div class="small text-muted">{{ $patientTreatment->patient?->patient_number ?? '—' }}</div>
                                     @if ($patientTreatment->doctor)
                                         <div class="mt-1">
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1 py-0" style="font-size: 0.7rem;">

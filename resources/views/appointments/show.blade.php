@@ -25,11 +25,9 @@
                 <tr>
                     <th class="w-25">Patient</th>
                     <td>
-                        <a href="{{ route('patients.show', $appointment->patient) }}" class="text-decoration-none fw-semibold">
-                            {{ $appointment->patient->full_name }}
-                        </a>
-                        <span class="text-muted ms-1">({{ $appointment->patient->patient_number }})</span>
-                        @if ($appointment->patient->phone)
+                        @include('partials.patient-link', ['patient' => $appointment->patient, 'class' => 'text-decoration-none fw-semibold'])
+                        <span class="text-muted ms-1">({{ $appointment->patient?->patient_number ?? '—' }})</span>
+                        @if ($appointment->patient?->phone)
                             <span class="ms-3 text-secondary small"><i class="bi bi-telephone me-1"></i>{{ $appointment->patient->phone }}</span>
                         @endif
                     </td>

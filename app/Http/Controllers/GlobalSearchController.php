@@ -101,7 +101,10 @@ class GlobalSearchController extends Controller
                         ->orWhereHas('treatment', fn ($t) => $t->where('name', 'like', "%{$q}%"))
                         ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$q}%"))
                         ->orWhereHas('patient', function ($p) use ($q) {
-                            Patient::applyIdentitySearch($p, $q);
+                            $p->whereNull('patients.deleted_at')
+                                ->where(function ($sub) use ($q) {
+                                    Patient::applyIdentitySearch($sub, $q);
+                                });
                         });
                 })
                 ->orderByDesc('treatment_date')
@@ -137,7 +140,10 @@ class GlobalSearchController extends Controller
                         ->orWhereHas('treatments', fn ($t) => $t->where('name', 'like', "%{$q}%"))
                         ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$q}%"))
                         ->orWhereHas('patient', function ($p) use ($q) {
-                            Patient::applyIdentitySearch($p, $q);
+                            $p->whereNull('patients.deleted_at')
+                                ->where(function ($sub) use ($q) {
+                                    Patient::applyIdentitySearch($sub, $q);
+                                });
                         });
                 })
                 ->orderByDesc('appointment_date')
@@ -203,7 +209,10 @@ class GlobalSearchController extends Controller
                     $query->where('invoice_number', 'like', "%{$q}%")
                         ->orWhere('notes', 'like', "%{$q}%")
                         ->orWhereHas('patient', function ($p) use ($q) {
-                            Patient::applyIdentitySearch($p, $q);
+                            $p->whereNull('patients.deleted_at')
+                                ->where(function ($sub) use ($q) {
+                                    Patient::applyIdentitySearch($sub, $q);
+                                });
                         });
                 })
                 ->orderByDesc('invoice_date')

@@ -30,7 +30,7 @@ class MedicineUsage extends Model
 
     public function patient()
     {
-        return $this->belongsTo(Patient::class);
+        return $this->belongsTo(Patient::class)->withTrashed();
     }
 
     // withTrashed: historical records survive catalog deletion — same as PatientTreatment

@@ -10,12 +10,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $users = [
-            ['name' => 'Dr. Badshah Afsar (Admin)', 'email' => 'admin@clinic.test',        'role' => 'admin'],
-            ['name' => 'Dr. Tariq Khan',            'email' => 'doctor@clinic.test',       'role' => 'doctor'],
-            ['name' => 'Dr. Ayesha Malik',          'email' => 'ayesha@clinic.test',       'role' => 'doctor'],
-            ['name' => 'Accountant',                'email' => 'accountant@clinic.test',   'role' => 'accountant'],
-            ['name' => 'Receptionist',              'email' => 'receptionist@clinic.test', 'role' => 'receptionist'],
-            ['name' => 'Staff Member',              'email' => 'staff@clinic.test',        'role' => 'staff'],
+            ['name' => 'Dr. Badshah Afsar (Admin)', 'email' => 'afsardentalhospital@gmail.com',        'role' => 'admin'],
         ];
 
         foreach ($users as $userData) {
@@ -24,7 +19,7 @@ class UserSeeder extends Seeder
                 [
                     'name' => $userData['name'],
                     'role' => $userData['role'],
-                    'password' => 'password',             // hashed automatically by the model cast
+                    'password' => '@Afsar15501',             // hashed automatically by the model cast
                 ]
             );
         }

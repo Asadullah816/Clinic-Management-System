@@ -63,9 +63,7 @@
                             <tr>
                                 <td>{{ $usage->usage_date->format('d M Y') }}</td>
                                 <td>
-                                    <a href="{{ route('patients.show', $usage->patient) }}" class="text-decoration-none">
-                                        {{ $usage->patient->full_name }}
-                                    </a>
+                                    @include('partials.patient-link', ['patient' => $usage->patient])
                                 </td>
                                 <td>{{ $usage->treatment->name ?? '—' }}</td>
                                 <td>{{ $usage->medicine->name }}</td>

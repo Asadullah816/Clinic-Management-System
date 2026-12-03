@@ -548,12 +548,9 @@
                                             <i class="bi bi-clock text-muted me-1"></i> {{ $appointment->formatted_time }}
                                         </td>
                                         <td>
-                                            <a href="{{ route('patients.show', $appointment->patient) }}"
-                                                class="fw-semibold text-decoration-none text-primary">
-                                                {{ $appointment->patient->full_name }}
-                                            </a>
-                                            <div class="small text-muted">{{ $appointment->patient->patient_number }}
-                                                &bull; {{ $appointment->patient->phone ?: 'No phone' }}</div>
+                                            @include('partials.patient-link', ['patient' => $appointment->patient, 'class' => 'fw-semibold text-decoration-none text-primary'])
+                                            <div class="small text-muted">{{ $appointment->patient?->patient_number ?? '—' }}
+                                                &bull; {{ $appointment->patient?->phone ?: 'No phone' }}</div>
                                         </td>
                                         <td>
                                             @if ($appointment->doctor)

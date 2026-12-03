@@ -56,9 +56,7 @@
                             <tr>
                                 <td>{{ $payment->payment_date->format('d M Y') }}</td>
                                 <td>
-                                    <a href="{{ route('patients.show', $payment->patient) }}" class="text-decoration-none">
-                                        {{ $payment->patient->full_name }}
-                                    </a>
+                                    @include('partials.patient-link', ['patient' => $payment->patient])
                                 </td>
                                 <td>
                                     <a href="{{ route('invoices.show', $payment->invoice) }}" class="text-decoration-none">

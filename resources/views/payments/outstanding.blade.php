@@ -117,9 +117,7 @@
                                 <td>{{ $invoice->invoice_date->format('d M Y') }}</td>
                                 <td>
                                     @if ($invoice->patient)
-                                        <a href="{{ route('patients.show', $invoice->patient) }}" class="fw-bold text-decoration-none text-primary">
-                                            {{ $invoice->patient->full_name }}
-                                        </a>
+                                        @include('partials.patient-link', ['patient' => $invoice->patient, 'class' => 'fw-bold text-decoration-none text-primary'])
                                         <div class="small text-muted">
                                             <span class="badge bg-light text-secondary border me-1">{{ $invoice->patient->patient_number }}</span>
                                             <i class="bi bi-telephone me-1"></i>{{ $invoice->patient->phone ?: 'No phone' }}

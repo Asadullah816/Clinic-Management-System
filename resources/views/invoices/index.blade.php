@@ -57,9 +57,7 @@
                                 <td class="fw-semibold">{{ $invoice->invoice_number }}</td>
                                 <td>{{ $invoice->invoice_date->format('d M Y') }}</td>
                                 <td>
-                                    <a href="{{ route('patients.show', $invoice->patient) }}" class="text-decoration-none">
-                                        {{ $invoice->patient->full_name }}
-                                    </a>
+                                    @include('partials.patient-link', ['patient' => $invoice->patient])
                                 </td>
                                 <td>PKR {{ number_format($invoice->total_amount, 2) }}</td>
                                 <td>PKR {{ number_format($invoice->paid_amount, 2) }}</td>
