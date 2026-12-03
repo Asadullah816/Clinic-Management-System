@@ -10,20 +10,18 @@
 
 <div class="card bg-light border mb-3" id="user-permissions-card" style="{{ $isAdminRole ? 'display:none;' : '' }}">
     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="form-check form-switch mb-0">
-            <input class="form-check-input" type="checkbox" role="switch" id="custom_permissions_enabled"
-                name="custom_permissions_enabled" value="1" {{ $isCustom ? 'checked' : '' }}>
-            <label class="form-check-label fw-semibold text-dark" for="custom_permissions_enabled">
-                Customize Individual Permissions (Checkboxes)
-            </label>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="small text-muted" id="permissions-mode-hint">
-                {{ $isCustom ? 'Custom checkboxes override the role defaults below.' : 'Currently inheriting permissions from selected role.' }}
+        <div class="fw-semibold text-dark">
+            <i class="bi bi-shield-check text-primary me-1"></i> Module Permissions (Checkboxes)
+            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-2 {{ $isCustom ? '' : 'd-none' }}" id="custom-perm-badge">
+                Custom
             </span>
-            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="js-load-role-defaults"
-                style="{{ $isCustom ? '' : 'display:none;' }}">
-                Load Role Defaults
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="js-toggle-all-user-perms">
+                Toggle All
+            </button>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="js-load-role-defaults">
+                Reset to Role Defaults
             </button>
         </div>
     </div>
@@ -44,9 +42,8 @@
                             <div class="form-check mb-2">
                                 <input class="form-check-input js-user-perm-checkbox" type="checkbox"
                                     name="permissions[]" value="{{ $permKey }}" id="{{ $inputId }}"
-                                    {{ $checked ? 'checked' : '' }}
-                                    {{ $isCustom ? '' : 'disabled' }}>
-                                <label class="form-check-label small" for="{{ $inputId }}">
+                                    {{ $checked ? 'checked' : '' }} style="cursor: pointer;">
+                                <label class="form-check-label small" for="{{ $inputId }}" style="cursor: pointer;">
                                     <span class="fw-semibold text-dark d-block lh-sm">{{ $permMeta['label'] }}</span>
                                     <span class="text-muted" style="font-size: 0.72rem;">{{ $permMeta['description'] }}</span>
                                 </label>
@@ -62,15 +59,23 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const roleSelect = document.getElementById('role');
-        const customToggle = document.getElementById('custom_permissions_enabled');
         const card = document.getElementById('user-permissions-card');
-        const modeHint = document.getElementById('permissions-mode-hint');
+        const customBadge = document.getElementById('custom-perm-badge');
         const loadDefaultsBtn = document.getElementById('js-load-role-defaults');
+        const toggleAllBtn = document.getElementById('js-toggle-all-user-perms');
         const checkboxes = Array.from(document.querySelectorAll('.js-user-perm-checkbox'));
         const roleDefaults = @json($rolePermissionDefaults);
 
-        if (!roleSelect || !customToggle || !card) {
+        if (!roleSelect || !card) {
             return;
+        }
+
+        function updateCustomBadge() {
+            if (!customBadge) return;
+            const defaults = (roleDefaults[roleSelect.value] || []).slice().sort();
+            const current = checkboxes.filter(cb => cb.checked).map(cb => cb.value).sort();
+            const differs = JSON.stringify(defaults) !== JSON.stringify(current);
+            customBadge.classList.toggle('d-none', !differs);
         }
 
         function applyRoleDefaults(roleVal) {
@@ -78,46 +83,38 @@
             checkboxes.forEach(function (cb) {
                 cb.checked = perms.includes(cb.value);
             });
+            updateCustomBadge();
         }
 
-        function syncState() {
+        function syncVisibility() {
             const roleVal = roleSelect.value;
-            if (roleVal === 'admin') {
-                card.style.display = 'none';
-                return;
-            }
-            card.style.display = '';
-
-            const isCustom = customToggle.checked;
-            checkboxes.forEach(function (cb) {
-                cb.disabled = !isCustom;
-            });
-            if (loadDefaultsBtn) {
-                loadDefaultsBtn.style.display = isCustom ? '' : 'none';
-            }
-            if (modeHint) {
-                modeHint.textContent = isCustom
-                    ? 'Custom checkboxes override the role defaults below.'
-                    : 'Currently inheriting permissions from selected role.';
-            }
-            if (!isCustom) {
-                applyRoleDefaults(roleVal);
-            }
+            card.style.display = (roleVal === 'admin') ? 'none' : '';
+            updateCustomBadge();
         }
 
-        customToggle.addEventListener('change', syncState);
         roleSelect.addEventListener('change', function () {
-            if (!customToggle.checked) {
-                applyRoleDefaults(roleSelect.value);
-            }
-            syncState();
+            applyRoleDefaults(roleSelect.value);
+            syncVisibility();
         });
+
+        checkboxes.forEach(function (cb) {
+            cb.addEventListener('change', updateCustomBadge);
+        });
+
         if (loadDefaultsBtn) {
             loadDefaultsBtn.addEventListener('click', function () {
                 applyRoleDefaults(roleSelect.value);
             });
         }
 
-        syncState();
+        if (toggleAllBtn) {
+            toggleAllBtn.addEventListener('click', function () {
+                const allChecked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+                checkboxes.forEach(cb => { cb.checked = !allChecked; });
+                updateCustomBadge();
+            });
+        }
+
+        syncVisibility();
     });
 </script>

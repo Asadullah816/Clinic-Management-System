@@ -4,6 +4,8 @@
 
 @section('content')
 
+    @include('partials.print-report-header')
+
     <div class="card shadow-sm mb-3 border-start border-primary border-4">
         <div class="card-body d-flex justify-content-between align-items-center py-3">
             <div>

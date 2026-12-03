@@ -168,7 +168,6 @@ class AgePermissionsAndGlobalSearchTest extends TestCase
             'email' => 'custom.rec@clinic.test',
             'role' => User::ROLE_RECEPTIONIST,
             'permissions_form_present' => '1',
-            'custom_permissions_enabled' => '1',
             'permissions' => ['dashboard.view', 'patients.view', 'expenses.manage'],
         ])->assertRedirect(route('users.index'));
 

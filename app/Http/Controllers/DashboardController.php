@@ -83,7 +83,8 @@ class DashboardController extends Controller
         $totalOutstanding = 0;
 
         if ($showFinancial) {
-            $revenueQuery = Payment::query();
+            $revenueQuery = Payment::query()
+                ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)));
             $expenseQuery = Expense::query();
 
             // 'all' → no date conditions, sums everything
@@ -98,8 +99,10 @@ class DashboardController extends Controller
             // THE formula, now scoped to the selected period
             $periodProfit = $periodRevenue - $periodExpenses;
 
-            // Outstanding is a lifetime balance across all patients
-            $totalOutstanding = (float) Invoice::where('due_amount', '>', 0)->sum('due_amount');
+            // Outstanding is a lifetime balance across all patients (or doctor's own patients)
+            $totalOutstanding = (float) Invoice::where('due_amount', '>', 0)
+                ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
+                ->sum('due_amount');
         }
 
         // ================= Inventory (admin, staff) - Hidden for now =================

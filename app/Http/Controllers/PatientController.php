@@ -239,16 +239,7 @@ class PatientController extends Controller
 
     private function authorizeDoctorAccess(Patient $patient): void
     {
-        if (! auth()->user()->isDoctor()) {
-            return;
-        }
-
-        $doctorId = auth()->id();
-        $isAssigned = $patient->assigned_doctor_id === $doctorId;
-        $hasAppointment = $patient->appointments()->where('doctor_id', $doctorId)->exists();
-        $hasTreatment = $patient->patientTreatments()->where('doctor_id', $doctorId)->exists();
-
-        if (! $isAssigned && ! $hasAppointment && ! $hasTreatment) {
+        if (! auth()->user()->canAccessPatient($patient)) {
             abort(403, 'Unauthorized access to this patient record.');
         }
     }

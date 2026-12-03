@@ -188,8 +188,11 @@ class PatientTreatmentController extends Controller
         $treatment = $treatmentId ? Treatment::find($treatmentId) : null;
         $price = $treatment?->price ?? ($request->filled('price') ? (float) $request->price : null);
 
+        $user = auth()->user();
+
         return view('patient-treatments.create', [
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'treatments' => Treatment::where('status', Treatment::STATUS_ACTIVE)->orderBy('name')->get(),
             'doctors' => User::whereIn('role', [User::ROLE_DOCTOR, User::ROLE_ADMIN])->orderBy('name')->get(),
             'medicines' => $this->getMedicinesPayload(),
@@ -508,9 +511,12 @@ class PatientTreatmentController extends Controller
 
         $patientTreatment->load(['treatmentMedicines.medicine', 'doctor']);
 
+        $user = auth()->user();
+
         return view('patient-treatments.edit', [
             'patientTreatment' => $patientTreatment,
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'treatments' => Treatment::where('status', Treatment::STATUS_ACTIVE)->orderBy('name')->get(),
             'doctors' => User::whereIn('role', [User::ROLE_DOCTOR, User::ROLE_ADMIN])->orderBy('name')->get(),
             'medicines' => $this->getMedicinesPayload(),

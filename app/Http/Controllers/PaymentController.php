@@ -23,7 +23,10 @@ class PaymentController extends Controller
 
     public function index(Request $request)
     {
+        $user = auth()->user();
+
         $payments = Payment::with(['patient', 'invoice', 'receivedBy'])
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
@@ -57,8 +60,13 @@ class PaymentController extends Controller
 
     public function create(Request $request)
     {
+        $user = auth()->user();
         $invoiceId = $request->query('invoice_id');
         $lockedInvoice = $invoiceId ? Invoice::with('patient')->find($invoiceId) : null;
+
+        if ($lockedInvoice && ! $user->canAccessPatient($lockedInvoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
 
         // Coming from an invoice that is already settled → nowhere to pay
         if ($lockedInvoice && $lockedInvoice->due_amount <= 0) {
@@ -69,6 +77,7 @@ class PaymentController extends Controller
 
         // Standalone mode: dropdown only shows invoices that still have a due amount
         $invoices = Invoice::with('patient')
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             ->where('due_amount', '>', 0)
             ->orderByDesc('invoice_date')
             ->orderByDesc('id')
@@ -87,7 +96,10 @@ class PaymentController extends Controller
             $this->rules() + ['invoice_id' => 'required|exists:invoices,id']
         );
 
-        $invoice = Invoice::findOrFail($validated['invoice_id']);
+        $invoice = Invoice::with('patient')->findOrFail($validated['invoice_id']);
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
 
         // Financial guard 1: the invoice must still have a due amount
         if ($invoice->due_amount <= 0) {
@@ -129,6 +141,10 @@ class PaymentController extends Controller
 
     public function edit(Payment $payment)
     {
+        if (! auth()->user()->canAccessPatient($payment->patient)) {
+            abort(403, 'Unauthorized access to this payment.');
+        }
+
         return view('payments.edit', [
             'payment' => $payment,
             'lockedInvoice' => $payment->invoice()->with('patient')->first(),
@@ -138,6 +154,10 @@ class PaymentController extends Controller
 
     public function update(Request $request, Payment $payment)
     {
+        if (! auth()->user()->canAccessPatient($payment->patient)) {
+            abort(403, 'Unauthorized access to this payment.');
+        }
+
         $validated = $request->validate($this->rules());
 
         $invoice = $payment->invoice;
@@ -166,6 +186,10 @@ class PaymentController extends Controller
 
     public function destroy(Payment $payment)
     {
+        if (! auth()->user()->canAccessPatient($payment->patient)) {
+            abort(403, 'Unauthorized access to this payment.');
+        }
+
         $invoice = $payment->invoice;
 
         // Reverse this payment's effect on the invoice, then delete
@@ -237,6 +261,10 @@ class PaymentController extends Controller
 
     public function print(Payment $payment)
     {
+        if (! auth()->user()->canAccessPatient($payment->patient)) {
+            abort(403, 'Unauthorized access to this payment.');
+        }
+
         $payment->load(['patient', 'invoice', 'receivedBy']);
 
         return view('payments.print', [

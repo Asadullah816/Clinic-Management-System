@@ -23,7 +23,10 @@ class InvoiceController extends Controller
 
     public function index(Request $request)
     {
+        $user = auth()->user();
+
         $invoices = Invoice::with('patient')
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             // Search by invoice number, notes/treatments, or patient name/number/phone/email
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->search);
@@ -54,8 +57,11 @@ class InvoiceController extends Controller
 
     public function create(Request $request)
     {
+        $user = auth()->user();
+
         return view('invoices.create', [
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             // From the patient profile: /invoices/create?patient_id=X preselects the patient
             'patientId' => $request->query('patient_id'),
         ]);
@@ -64,6 +70,10 @@ class InvoiceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules());
+        $patient = Patient::findOrFail($validated['patient_id']);
+        if (! auth()->user()->canAccessPatient($patient)) {
+            abort(403, 'Unauthorized access to this patient record.');
+        }
 
         $subtotal = (float) $validated['subtotal'];
         $discountType = $validated['discount_type'] ?? 'fixed';
@@ -119,6 +129,10 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
+
         $invoice->load(['patient', 'createdBy', 'payments.receivedBy']);
 
         return view('invoices.show', [
@@ -128,6 +142,10 @@ class InvoiceController extends Controller
 
     public function print(Invoice $invoice)
     {
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
+
         $invoice->load(['patient', 'createdBy']);
 
         return view('invoices.print', [
@@ -137,15 +155,29 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
+
+        $user = auth()->user();
+
         return view('invoices.edit', [
             'invoice' => $invoice,
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
         ]);
     }
 
     public function update(Request $request, Invoice $invoice)
     {
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
+
         $validated = $request->validate($this->rules());
+        if (! auth()->user()->canAccessPatient(Patient::findOrFail($validated['patient_id']))) {
+            abort(403, 'Unauthorized access to this patient record.');
+        }
 
         $subtotal = (float) $validated['subtotal'];
         $discountType = $validated['discount_type'] ?? 'fixed';
@@ -189,6 +221,10 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
+        if (! auth()->user()->canAccessPatient($invoice->patient)) {
+            abort(403, 'Unauthorized access to this invoice.');
+        }
+
         // Guard: never delete an invoice that has money paid against it
         if ($invoice->paid_amount > 0) {
             return redirect()

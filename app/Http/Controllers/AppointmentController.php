@@ -128,8 +128,11 @@ class AppointmentController extends Controller
 
     public function create(Request $request)
     {
+        $user = auth()->user();
+
         return view('appointments.create', [
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'treatments' => Treatment::where('status', Treatment::STATUS_ACTIVE)->orderBy('name')->get(),
             'doctors' => User::whereIn('role', [User::ROLE_DOCTOR, User::ROLE_ADMIN])->orderBy('name')->get(),
             'patientId' => $request->query('patient_id'),
@@ -255,9 +258,12 @@ class AppointmentController extends Controller
 
         $appointment->load(['treatments', 'patient', 'doctor']);
 
+        $user = auth()->user();
+
         return view('appointments.edit', [
             'appointment' => $appointment,
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'treatments' => Treatment::where('status', Treatment::STATUS_ACTIVE)->orderBy('name')->get(),
             'doctors' => User::whereIn('role', [User::ROLE_DOCTOR, User::ROLE_ADMIN])->orderBy('name')->get(),
         ]);

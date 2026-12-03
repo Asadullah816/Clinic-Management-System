@@ -4,6 +4,8 @@
 
 @section('content')
 
+    @include('partials.print-report-header')
+
     <div class="card shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
             <h5 class="mb-0">Financial Summary <span class="text-muted small fw-normal">(all time)</span></h5>

@@ -27,15 +27,8 @@ class MedicalHistoryController extends Controller
 
     private function authorizeDoctorForPatient(Patient $patient): void
     {
-        if (auth()->user() && auth()->user()->isDoctor()) {
-            $doctorId = auth()->id();
-            $isAssigned = $patient->assigned_doctor_id === $doctorId;
-            $hasAppointment = $patient->appointments()->where('doctor_id', $doctorId)->exists();
-            $hasTreatment = $patient->patientTreatments()->where('doctor_id', $doctorId)->exists();
-
-            if (! $isAssigned && ! $hasAppointment && ! $hasTreatment) {
-                abort(403, 'Unauthorized action for this patient.');
-            }
+        if (auth()->user() && ! auth()->user()->canAccessPatient($patient)) {
+            abort(403, 'Unauthorized action for this patient.');
         }
     }
 

@@ -12,7 +12,10 @@ class MedicineUsageController extends Controller
 {
     public function index(Request $request)
     {
+        $user = auth()->user();
+
         $usages = MedicineUsage::with(['patient', 'treatment', 'medicine', 'usedBy'])
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             ->when($request->filled('patient_id'), function ($query) use ($request) {
                 $query->where('patient_id', $request->patient_id);
             })
@@ -26,15 +29,19 @@ class MedicineUsageController extends Controller
 
         return view('medicine-usages.index', [
             'usages' => $usages,
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'medicines' => Medicine::withTrashed()->orderBy('name')->get(), // include deleted: history shows them
         ]);
     }
 
     public function create(Request $request)
     {
+        $user = auth()->user();
+
         return view('medicine-usages.create', [
             'patients' => Patient::where('status', Patient::STATUS_ACTIVE)
+                ->when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
                 ->orderBy('first_name')->orderBy('last_name')->get(),
             'medicines' => Medicine::where('status', Medicine::STATUS_ACTIVE)->orderBy('name')->get(),
             'treatments' => Treatment::where('status', Treatment::STATUS_ACTIVE)->orderBy('name')->get(),
@@ -53,6 +60,10 @@ class MedicineUsageController extends Controller
             'usage_date' => 'required|date',
             'notes' => 'nullable|string|max:2000',
         ]);
+
+        if (! auth()->user()->canAccessPatient(Patient::findOrFail($validated['patient_id']))) {
+            abort(403, 'Unauthorized access to this patient record.');
+        }
 
         $medicine = Medicine::findOrFail($validated['medicine_id']);
         $quantity = (int) $validated['quantity'];
@@ -115,6 +126,10 @@ class MedicineUsageController extends Controller
 
     public function destroy(Request $request, MedicineUsage $medicine_usage)
     {
+        if (! auth()->user()->canAccessPatient($medicine_usage->patient)) {
+            abort(403, 'Unauthorized access to this record.');
+        }
+
         $medicine = $medicine_usage->medicine; // withTrashed: works even if the product was soft-deleted
 
         // Reverse the usage: stock goes back up. No guard needed — adding stock

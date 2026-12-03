@@ -111,6 +111,26 @@ class User extends Authenticatable
     }
 
     /**
+     * Check whether this user is allowed to access a specific patient's records.
+     */
+    public function canAccessPatient(?Patient $patient): bool
+    {
+        if (! $this->isDoctor()) {
+            return true;
+        }
+
+        if (! $patient) {
+            return false;
+        }
+
+        $doctorId = $this->id;
+
+        return $patient->assigned_doctor_id === $doctorId
+            || $patient->appointments()->where('doctor_id', $doctorId)->exists()
+            || $patient->patientTreatments()->where('doctor_id', $doctorId)->exists();
+    }
+
+    /**
      * Effective list of permission keys assigned to this user.
      *
      * @return array<int, string>

@@ -73,8 +73,17 @@ class UserController extends Controller
         ]);
 
         $customPermissions = null;
-        if ($validated['role'] !== User::ROLE_ADMIN && $request->boolean('custom_permissions_enabled')) {
-            $customPermissions = array_values(array_intersect($request->input('permissions', []), $validKeys));
+        if ($validated['role'] !== User::ROLE_ADMIN && $request->has('permissions_form_present')) {
+            $submittedPerms = array_values(array_unique(array_intersect($request->input('permissions', []), $validKeys)));
+            $roleDefaults = RolePermission::getForRole($validated['role']);
+            $sortedSubmitted = $submittedPerms;
+            $sortedDefaults = $roleDefaults;
+            sort($sortedSubmitted);
+            sort($sortedDefaults);
+
+            if ($sortedSubmitted !== $sortedDefaults) {
+                $customPermissions = $submittedPerms;
+            }
         }
 
         User::create([
@@ -129,12 +138,20 @@ class UserController extends Controller
             $user->role = $validated['role'];
         }
 
-        // Update custom permissions only when the checkbox section was submitted
+        // Update custom permissions whenever the permissions checkbox grid is submitted
         if (! $isSelf && $request->has('permissions_form_present')) {
-            if ($user->role !== User::ROLE_ADMIN && $request->boolean('custom_permissions_enabled')) {
-                $user->permissions = array_values(array_intersect($request->input('permissions', []), $validKeys));
-            } else {
+            if ($user->role === User::ROLE_ADMIN) {
                 $user->permissions = null;
+            } else {
+                $submittedPerms = array_values(array_unique(array_intersect($request->input('permissions', []), $validKeys)));
+                $roleDefaults = RolePermission::getForRole($user->role);
+                $sortedSubmitted = $submittedPerms;
+                $sortedDefaults = $roleDefaults;
+                sort($sortedSubmitted);
+                sort($sortedDefaults);
+
+                // Inherit role automatically when checkboxes match role defaults; otherwise store exact custom list
+                $user->permissions = ($sortedSubmitted === $sortedDefaults) ? null : $submittedPerms;
             }
         }
 

@@ -33,7 +33,10 @@ class ReportController extends Controller
      */
     public function patients(Request $request)
     {
+        $user = auth()->user();
+
         $patients = Patient::query()
+            ->when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->search);
                 $query->where(function ($q) use ($search) {
@@ -67,8 +70,10 @@ class ReportController extends Controller
     public function payments(Request $request)
     {
         [$hasRange, $from, $to] = $this->dateRange($request);
+        $user = auth()->user();
 
         $query = Payment::with(['patient', 'invoice', 'receivedBy'])
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             ->when($request->filled('payment_method'), function ($q) use ($request) {
                 $q->where('payment_method', $request->payment_method);
             })
@@ -150,8 +155,10 @@ class ReportController extends Controller
     public function usage(Request $request)
     {
         [$hasRange, $from, $to] = $this->dateRange($request);
+        $user = auth()->user();
 
         $query = MedicineUsage::with(['patient', 'treatment', 'medicine', 'usedBy'])
+            ->when($user->isDoctor(), fn ($q) => $q->whereHas('patient', fn ($p) => $p->forDoctor($user->id)))
             ->when($request->filled('patient_id'), function ($q) use ($request) {
                 $q->where('patient_id', $request->patient_id);
             })
@@ -174,7 +181,8 @@ class ReportController extends Controller
 
         return view('reports.usage', [
             'usages' => $usages,
-            'patients' => Patient::orderBy('first_name')->orderBy('last_name')->get(),
+            'patients' => Patient::when($user->isDoctor(), fn ($q) => $q->forDoctor($user->id))
+                ->orderBy('first_name')->orderBy('last_name')->get(),
             'medicines' => Medicine::withTrashed()->orderBy('name')->get(),
             'filteredQuantity' => $filteredQuantity,
         ]);
